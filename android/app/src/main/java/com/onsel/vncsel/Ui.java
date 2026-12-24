@@ -51,6 +51,6 @@ class Ui {
     }
     static void hakkinda(Activity a) {
         LinearLayout l = new LinearLayout(a); l.setOrientation(LinearLayout.VERTICAL); l.setGravity(Gravity.CENTER_HORIZONTAL); ImageView i = new ImageView(a); i.setImageResource(R.drawable.logo); l.addView(i, dp(a, 84), dp(a, 84));
-        TextView t = yazi(a, "VNC-SEL Viewer", 19, yazi, true); t.setPadding(0, dp(a, 12), 0, 0); l.addView(t); l.addView(yazi(a, "Sürüm " + SURUM, 15, soluk, false)); t = yazi(a, "Hazırlayan: Önsel Özden", 15, yazi, false); t.setPadding(0, dp(a, 12), 0, 0); l.addView(t); pencere(a, null, l, null, null).show();
+        TextView t = yazi(a, "VNC-SEL Viewer", 19, yazi, true); t.setPadding(0, dp(a, 12), 0, 0); t.setGravity(Gravity.CENTER); l.addView(t); t = yazi(a, "Sürüm " + SURUM, 15, soluk, false); t.setGravity(Gravity.CENTER); l.addView(t); t = yazi(a, "Hazırlayan: Önsel Özden", 15, yazi, false); t.setPadding(0, dp(a, 12), 0, 0); t.setGravity(Gravity.CENTER); l.addView(t); pencere(a, null, l, null, null).show();
     }
 }
