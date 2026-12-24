@@ -41,7 +41,7 @@ class Pc {
     }
     /** Liste görünümü değiştiyse true */
     static boolean goruldu(String ip, String[] p) {
-        String ad = p[1], kul = p[2], kimlik = p.length > 5 ? p[5] : "", mac = p.length > 6 ? p[6] : ""; Pc k = bul(ip, ad, kimlik, mac); if (k != null && k.aktif() && !k.ip.equals(ip) && !kimlik.isEmpty() && k.kimlik.equals(kimlik)) return false; // ikinci ağ kartı
+        String ad = p[1], kul = p[2], kimlik = p.length > 5 ? p[5] : "", mac = p.length > 6 ? p[6] : ""; Pc k = bul(ip, ad, kimlik, mac); if (k != null && System.currentTimeMillis() - k.gorulen < 9500 && !k.ip.equals(ip) && !kimlik.isEmpty() && k.kimlik.equals(kimlik)) return false; // ikinci ağ kartı
         boolean fark = false; for (Pc x : new ArrayList<>(L)) if (x != k && k != null && x.ad.isEmpty() && x.ip.equals(ip) && x.takma.isEmpty() && !x.favori) { if (k.parola.isEmpty()) k.parola = x.parola; L.remove(x); fark = true; } if (k == null) { k = new Pc(); L.add(k); fark = true; } int port = Integer.parseInt(p[3]); fark |= !k.aktif() || !k.ip.equals(ip) || !k.ad.equals(ad) || !k.kul.equals(kul) || k.port != port;
         k.ip = ip; k.ad = ad; k.kul = kul; k.port = port; if (!kimlik.isEmpty()) k.kimlik = kimlik; if (!mac.isEmpty()) k.mac = mac; k.gorulen = System.currentTimeMillis(); return fark;
     }

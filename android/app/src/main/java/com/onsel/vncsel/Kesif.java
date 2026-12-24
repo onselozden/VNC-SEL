@@ -37,6 +37,6 @@ class Kesif {
             for (int i = 0; i < 40 && !simdi && !dur; i++) uyu(100);
         }
     }
-    /** Elle yazılan adresin kapısı */
-    static int portSor(String ip) { try (DatagramSocket c = new DatagramSocket()) { c.setSoTimeout(800); c.send(new DatagramPacket(SORU, SORU.length, InetAddress.getByName(ip), 5899)); DatagramPacket p = new DatagramPacket(new byte[1500], 1500); c.receive(p); String[] a = coz(p); if (a != null) return Integer.parseInt(a[3]); } catch (IOException ignored) { } return 5900; }
+    /** Adresin şu anki kapısı; cevap yoksa 0 */
+    static int portSor(String ip) { try (DatagramSocket c = new DatagramSocket()) { c.setSoTimeout(800); c.send(new DatagramPacket(SORU, SORU.length, InetAddress.getByName(ip), 5899)); DatagramPacket p = new DatagramPacket(new byte[1500], 1500); c.receive(p); String[] a = coz(p); if (a != null) return Integer.parseInt(a[3]); } catch (IOException ignored) { } return 0; }
 }

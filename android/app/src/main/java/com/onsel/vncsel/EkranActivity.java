@@ -90,10 +90,10 @@ public class EkranActivity extends Activity implements EkranView.Tuslar {
     private void dongu(int n, Pc p, String parola) {
         for (int deneme = 0; !bitti && n == nesil; deneme++) {
             Istemci i = new Istemci(olay); i.kalite = kalite; try {
-                yaz(ilkOldu ? "Yeniden bağlanıyor…" : p.baslik() + "\nBağlanıyor…"); int port = p.port > 0 ? p.port : Kesif.portSor(p.ip); i.baglan(p.ip, port, parola); if (bitti || n != nesil) { i.kapat(); return; }
-                ist = i; ev.ist = i; i.duraklat(!onde); ilkOldu = true; deneme = 0; yaz(null); h.post(() -> { p.son = System.currentTimeMillis(); if (p.port <= 0) p.port = port; Pc.kaydet(this); panoBak(); }); i.calis();
+                yaz(ilkOldu ? "Yeniden bağlanıyor…" : p.baslik() + "\nBağlanıyor…"); int sor = p.port <= 0 || ilkOldu || deneme > 0 ? Kesif.portSor(p.ip) : 0, port = sor > 0 ? sor : p.port > 0 ? p.port : 5900; i.baglan(p.ip, port, parola); if (bitti || n != nesil) { i.kapat(); return; }
+                ist = i; ev.ist = i; i.duraklat(!onde); ilkOldu = true; deneme = 0; yaz(null); h.post(() -> { p.son = System.currentTimeMillis(); p.port = port; Pc.kaydet(this); panoBak(); }); i.calis();
             } catch (Istemci.ParolaHatasi e) { h.post(() -> parolaSor(p)); return; }
-            catch (IOException | RuntimeException e) { if (bitti || n != nesil) return; if (!ilkOldu) { String m = e.getMessage() == null ? "Bağlanılamadı" : e.getMessage(); h.post(() -> hataGoster(m)); return; } }
+            catch (IOException | RuntimeException e) { if (bitti || n != nesil) return; if (!ilkOldu && deneme == 0) continue; if (!ilkOldu) { String m = e.getMessage() == null ? "Bağlanılamadı" : e.getMessage(); h.post(() -> hataGoster(m)); return; } }
             finally { i.kapat(); if (ist == i) { ist = null; ev.ist = null; } }
             if (!bitti && n == nesil) { yaz("Bağlantı koptu\nYeniden bağlanıyor…"); Kesif.uyu(Math.min(5000, 700 + deneme * 700)); }
         }
