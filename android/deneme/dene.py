@@ -21,10 +21,10 @@ shutil.copy('android/deneme/masa.png','/tmp/masa.png');log=open(O+'sunucu.txt','
 p=sp.Popen(['mono','android/deneme/ts7.exe','1'],stdout=log,stderr=log);time.sleep(4)
 say(sh('adb install -r '+O+'VNC-SEL-Viewer.apk',180));sh('adb logcat -c');sh('adb shell settings put secure immersive_mode_confirmations confirmed');sh('adb shell settings put secure show_ime_with_hard_keyboard 1')
 def isaret(s):log.write('--- '+s+'\n');log.flush()
-sh('adb shell am start -n com.onsel.vncsel/.AnaActivity');time.sleep(9);foto('liste')
+sh('adb shell settings put global hide_error_dialogs 1');time.sleep(75);sh('adb shell am start -n com.onsel.vncsel/.AnaActivity');time.sleep(9);foto('liste')
 bas('Menü');foto('menu');bas('Hakkında');foto('hakkinda');bas('Kapat')
 bas('onsel',uzun=True);foto('pcmenu');bas('Favorilere ekle');foto('favori')
-time.sleep(25);foto('liste-30sn');isaret('baglan');bas('IP ile');sh('adb shell input text 10.0.2.2');sh('adb shell input keyevent 66');time.sleep(7);foto('dikey')
+foto('liste-30sn');isaret('baglan');bas('IP ile');sh('adb shell input text 10.0.2.2');sh('adb shell input keyevent 66');time.sleep(7);foto('dikey')
 sh('adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1');time.sleep(3);foto('yatay')
 s=re.findall(r'(\d+)x(\d+)',sh('adb shell wm size'))[-1];H,W=sorted(map(int,s))[0],sorted(map(int,s))[1]
 isaret('fare kaydir+tikla');sh(f'adb shell input swipe {W//3} {H//2} {W//3+300} {H//2+100} 300');sh(f'adb shell input tap {W//3} {H//2}');time.sleep(1)
