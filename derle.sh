@@ -1,4 +1,4 @@
-set -e
+set -e; mkdir -p bin
 REF=${REF:-../reference-assemblies/v4.5}  # gerçek .NET Framework 4.5 (github.com/mono/reference-assemblies)
 R=-r:System.Numerics,System.Drawing,System.Windows.Forms,System.ServiceProcess,System.Security,Microsoft.CSharp,System.Core
 for n in Server Viewer; do d=$(echo $n|tr A-Z a-z)
