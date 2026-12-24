@@ -1,0 +1,1 @@
+using System;using System.Windows.Forms;using VncSel;class A{[STAThread]static void Main(){Ui.Baslat();try{Kayit.ParolaKoy("1");Kayit.Koy(@"\Durum","Port","5900");Console.WriteLine("dogru "+Kayit.ParolaDogru("1")+" yanlis "+Kayit.ParolaDogru("2"));}catch(Exception e){Console.WriteLine(e);}Application.Run(new AyarForm());}}
