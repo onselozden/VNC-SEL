@@ -69,6 +69,9 @@ namespace VncSel
         public static string Masaustu(uint sid) { return KullaniciIle(sid, k => { var g = new Guid("B4BFCC3A-DB2C-424C-B029-7FE99A87C641"); IntPtr p; if (SHGetKnownFolderPath(ref g, 0, k.Token, out p) != 0) throw new System.IO.IOException("Masaüstü bulunamadı"); var s = Marshal.PtrToStringUni(p); CoTaskMemFree(p); return s; }); }
 
         public static string OturumKullanici(uint sid) { IntPtr p; int n; if (!WTSQuerySessionInformation(IntPtr.Zero, sid, 5, out p, out n)) return ""; var s = Marshal.PtrToStringUni(p); WTSFreeMemory(p); return s ?? ""; }
+        // Aero kapalıyken (Windows 7 temel tema) saydam pencereler ancak CAPTUREBLT ile görünür
+        [DllImport("dwmapi.dll")] static extern int DwmIsCompositionEnabled(out int v);
+        public static uint KopyaTuru { get { try { int v; if (DwmIsCompositionEnabled(out v) == 0 && v != 0) return 0x00CC0020; } catch { } return 0x40CC0020; } }
         public static string MasaAdi(IntPtr h) { var s = new StringBuilder(256); int n; return GetUserObjectInformation(h, 2, s, 512, out n) ? s.ToString() : ""; }
 
         // Kilit ekranı / UAC masaüstüne geçiş. Değiştiyse true
@@ -83,12 +86,12 @@ namespace VncSel
 
     unsafe class GdiEkran : EkranKaynak
     {
-        IntPtr masa, dc, mem, bmp, eski; string masaAd = ""; int X, Y; IntPtr sonImlec = (IntPtr)(-1); int sonMasaBak = -10000;
+        IntPtr masa, dc, mem, bmp, eski; string masaAd = ""; int X, Y; IntPtr sonImlec = (IntPtr)(-1); int sonMasaBak = -10000; uint kopya = 0x00CC0020;
         void Birak() { if (mem != IntPtr.Zero) { Wn.SelectObject(mem, eski); Wn.DeleteDC(mem); Wn.DeleteObject(bmp); mem = bmp = IntPtr.Zero; Bits = null; } if (dc != IntPtr.Zero) { Wn.ReleaseDC(IntPtr.Zero, dc); dc = IntPtr.Zero; } }
         public override bool Yakala()
         {
             int t = Environment.TickCount;
-            if (t - sonMasaBak > 150) { sonMasaBak = t; var h = Wn.OpenInputDesktop(0, false, 0x02000000); if (h != IntPtr.Zero) { bool fark = Wn.MasaAdi(h) != masaAd; Wn.CloseDesktop(h); if (fark) { Birak(); Wn.MasayaGec(ref masa, ref masaAd); } } }
+            if (t - sonMasaBak > 150) { sonMasaBak = t; kopya = Wn.KopyaTuru; var h = Wn.OpenInputDesktop(0, false, 0x02000000); if (h != IntPtr.Zero) { bool fark = Wn.MasaAdi(h) != masaAd; Wn.CloseDesktop(h); if (fark) { Birak(); Wn.MasayaGec(ref masa, ref masaAd); } } }
             int x = Wn.GetSystemMetrics(76), y = Wn.GetSystemMetrics(77), w = Wn.GetSystemMetrics(78), hh = Wn.GetSystemMetrics(79); if (w <= 0 || hh <= 0) return false;
             if (dc == IntPtr.Zero || w != base.W || hh != H || x != X || y != Y)
             {
@@ -97,7 +100,7 @@ namespace VncSel
                 if (bmp == IntPtr.Zero) { Wn.DeleteDC(mem); mem = IntPtr.Zero; Birak(); return false; }
                 eski = Wn.SelectObject(mem, bmp); Bits = (uint*)p; base.W = w; H = hh; X = x; Y = y;
             }
-            if (!Wn.BitBlt(mem, 0, 0, w, hh, dc, x, y, 0x00CC0020)) { sonMasaBak = -10000; Birak(); return false; }
+            if (!Wn.BitBlt(mem, 0, 0, w, hh, dc, x, y, kopya)) { sonMasaBak = -10000; Birak(); return false; }
             Wn.GdiFlush(); return true;
         }
         public override bool ImlecDegisti(out Imlec i)
