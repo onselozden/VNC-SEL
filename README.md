@@ -4,7 +4,7 @@
 
 Aynı ağdaki Windows bilgisayarları uzaktan yönetmek için iki parçalı program. **Server** yönetilecek bilgisayara, **Viewer** kendi bilgisayarına kurulur. Hazırlayan: Önsel Özden
 
-**İndir:** https://onselozden.github.io (exe'ler `indir/` klasöründe de var)
+**İndir:** https://onselozden.github.io
 
 ## Server
 - Soru sormadan kurulur (yalnızca UAC onayı), Windows servisi olarak açılışta başlar
