@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><style name="Tema" parent="@android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">#0A5CFF</item><item name="android:windowBackground">@color/koyu</item></style><color name="koyu">#14181F</color></resources>

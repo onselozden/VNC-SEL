@@ -13,9 +13,29 @@ using Microsoft.Win32;
 
 namespace VncSel
 {
+    // .NET 3.5 (Windows 7) ve 4.5 derlemelerinin ayrıldığı yerler
+    static class Uy
+    {
+#if NET35
+        public static RegistryKey Lm() { return Registry.LocalMachine; } // AnyCPU: 64 bit Windows'ta işlem de 64 bit
+        public static string OrtakProgramlar { get { return Uyum.OrtakProgramlar; } }
+#else
+        public static RegistryKey Lm() { return RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, Environment.Is64BitOperatingSystem ? RegistryView.Registry64 : RegistryView.Default); }
+        public static string OrtakProgramlar { get { return Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms); } }
+#endif
+    }
+    class Com
+    {
+        public readonly object O; Com(object o) { O = o; } public Com(string ad) { O = Activator.CreateInstance(Type.GetTypeFromProgID(ad, true)); }
+        object C(string ad, System.Reflection.BindingFlags b, object[] a) { try { return O.GetType().InvokeMember(ad, b, null, O, a); } catch (System.Reflection.TargetInvocationException e) { throw e.InnerException ?? e; } }
+        public Com Al(string ad) { return new Com(C(ad, System.Reflection.BindingFlags.GetProperty, null)); }
+        public void Ver(string ad, object v) { C(ad, System.Reflection.BindingFlags.SetProperty, new[] { v }); }
+        public Com Yap(string ad, params object[] a) { return new Com(C(ad, System.Reflection.BindingFlags.InvokeMethod, a)); }
+    }
+
     static class Kayit
     {
-        const string Ana = @"SOFTWARE\VNC-SEL"; static RegistryKey Kok() { return RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, Environment.Is64BitOperatingSystem ? RegistryView.Registry64 : RegistryView.Default); }
+        const string Ana = @"SOFTWARE\VNC-SEL"; static RegistryKey Kok() { return Uy.Lm(); }
         public static object Al(string alt, string ad) { try { using (var r = Kok()) using (var k = r.OpenSubKey(Ana + alt)) return k == null ? null : k.GetValue(ad); } catch { return null; } }
         public static void Koy(string alt, string ad, object v) { using (var r = Kok()) using (var k = r.CreateSubKey(Ana + alt)) { if (v == null) k.DeleteValue(ad, false); else k.SetValue(ad, v); } }
         public static void Sil() { using (var r = Kok()) r.DeleteSubKeyTree(Ana, false); }
@@ -40,7 +60,7 @@ namespace VncSel
 
     static class Gunluk
     {
-        public static string Yol = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "VNC-SEL", "gunluk.txt"); static readonly object k = new object();
+        public static string Yol = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"VNC-SEL\gunluk.txt"); static readonly object k = new object();
         public static void Yaz(string s) { lock (k) try { Directory.CreateDirectory(Path.GetDirectoryName(Yol)); var f = new FileInfo(Yol); if (f.Exists && f.Length > 500000) File.Delete(Yol); File.AppendAllText(Yol, DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss ") + s + "\r\n"); } catch { } }
     }
 
@@ -124,7 +144,7 @@ namespace VncSel
         public const string Exe = "VNC-SEL-Server.exe", StandartParola = "1", Kaldir = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\VNC-SEL", SasYol = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
         public static string Klasor { get { return Path.Combine(Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "VNC-SEL Server"); } }
         public static string Hedef { get { return Path.Combine(Klasor, Exe); } }
-        static RegistryKey Lm() { return RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, Environment.Is64BitOperatingSystem ? RegistryView.Registry64 : RegistryView.Default); }
+        static RegistryKey Lm() { return Uy.Lm(); }
         public static bool ServisVar { get { foreach (var s in ServiceController.GetServices()) if (s.ServiceName == VncServis.Ad) return true; return false; } }
 
         [DllImport("advapi32.dll", EntryPoint = "OpenSCManagerW", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr OpenSCManager(string m, string d, uint e);
@@ -153,8 +173,8 @@ namespace VncSel
             const string ad = "DosbilVNC"; bool eski = false; foreach (var x in ServiceController.GetServices()) if (x.ServiceName == ad) eski = true; if (!eski) return;
             try { using (var s = new ServiceController(ad)) if (s.Status != ServiceControllerStatus.Stopped) { s.Stop(); s.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(20)); } } catch { }
             var kl = Path.Combine(Path.GetDirectoryName(Klasor), "Dosbil VNC Server"); foreach (var p in Process.GetProcessesByName("DosbilVNC-Server")) try { if (p.MainModule.FileName.StartsWith(kl + "\\", StringComparison.OrdinalIgnoreCase)) { p.Kill(); p.WaitForExit(5000); } } catch { }
-            ServisSil(ad); try { dynamic pol = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2")); foreach (var a in new[] { "Dosbil VNC Server (TCP)", "Dosbil VNC Server (UDP)" }) pol.Rules.Remove(a); } catch { }
-            try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "Dosbil VNC Server.lnk")); } catch { }
+            ServisSil(ad); try { var pol = new Com("HNetCfg.FwPolicy2"); foreach (var a in new[] { "Dosbil VNC Server (TCP)", "Dosbil VNC Server (UDP)" }) pol.Al("Rules").Yap("Remove", a); } catch { }
+            try { File.Delete(Path.Combine(Uy.OrtakProgramlar, "Dosbil VNC Server.lnk")); } catch { }
             using (var r = Lm()) { try { using (var k = r.OpenSubKey(@"SOFTWARE\DosbilVNC")) { var e = k == null ? null : k.GetValue("SasEski"); if (e != null) Kayit.Koy("", "SasEski", e); } r.DeleteSubKeyTree(@"SOFTWARE\DosbilVNC", false); r.DeleteSubKeyTree(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\DosbilVNC", false); } catch { } }
             try { File.Delete(Path.Combine(kl, "DosbilVNC-Server.exe")); Directory.Delete(kl); } catch { }
         }
@@ -163,16 +183,16 @@ namespace VncSel
             if (ServisVar) using (var s = new ServiceController(VncServis.Ad)) try { if (s.Status != ServiceControllerStatus.Stopped) { s.Stop(); s.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(20)); } } catch { }
             int ben = Process.GetCurrentProcess().Id; foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Exe))) try { if (p.Id != ben && string.Equals(p.MainModule.FileName, Hedef, StringComparison.OrdinalIgnoreCase)) { p.Kill(); p.WaitForExit(5000); } } catch { }
         }
-        static void DuvarSil(dynamic pol) { foreach (var a in new[] { "VNC-SEL Server (TCP)", "VNC-SEL Server (UDP)" }) try { pol.Rules.Remove(a); } catch { } }
+        static void DuvarSil(Com pol) { foreach (var a in new[] { "VNC-SEL Server (TCP)", "VNC-SEL Server (UDP)" }) try { pol.Al("Rules").Yap("Remove", a); } catch { } }
         static void Duvar(bool ac)
         {
             try
             {
-                dynamic pol = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FwPolicy2")); DuvarSil(pol); if (!ac) return;
+                var pol = new Com("HNetCfg.FwPolicy2"); DuvarSil(pol); if (!ac) return;
                 for (int i = 0; i < 2; i++)
                 {
-                    dynamic r = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FWRule")); r.Name = "VNC-SEL Server (" + (i == 0 ? "TCP)" : "UDP)"); r.ApplicationName = Hedef; r.Protocol = i == 0 ? 6 : 17; r.LocalPorts = i == 0 ? "5900-5909" : "5899";
-                    r.RemoteAddresses = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16"; r.Direction = 1; r.Action = 1; r.Profiles = 0x7FFFFFFF; r.Enabled = true; pol.Rules.Add(r);
+                    var r = new Com("HNetCfg.FWRule"); r.Ver("Name", "VNC-SEL Server (" + (i == 0 ? "TCP)" : "UDP)")); r.Ver("ApplicationName", Hedef); r.Ver("Protocol", i == 0 ? 6 : 17); r.Ver("LocalPorts", i == 0 ? "5900-5909" : "5899");
+                    r.Ver("RemoteAddresses", "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16"); r.Ver("Direction", 1); r.Ver("Action", 1); r.Ver("Profiles", 0x7FFFFFFF); r.Ver("Enabled", true); pol.Al("Rules").Yap("Add", r.O);
                 }
             }
             catch (Exception e) { Gunluk.Yaz("Güvenlik duvarı: " + e.Message); }
@@ -191,7 +211,7 @@ namespace VncSel
                 using (var k = r.CreateSubKey(SasYol)) { var v = k.GetValue("SoftwareSASGeneration"); int n = v is int ? (int)v : 0; if (n != 1 && n != 3) { Kayit.Koy("", "SasEski", n.ToString()); k.SetValue("SoftwareSASGeneration", n | 1, RegistryValueKind.DWord); } }
                 using (var k = r.CreateSubKey(Kaldir)) { k.SetValue("DisplayName", "VNC-SEL Server"); k.SetValue("DisplayVersion", Surum.No); k.SetValue("Publisher", "Önsel Özden"); k.SetValue("DisplayIcon", Hedef); k.SetValue("InstallLocation", Klasor); k.SetValue("UninstallString", "\"" + Hedef + "\" --kaldir"); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1); }
             }
-            Duvar(true); ServisKur(); Kisayol.Yap(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "VNC-SEL Server.lnk"), Hedef);
+            Duvar(true); ServisKur(); Kisayol.Yap(Path.Combine(Uy.OrtakProgramlar, "VNC-SEL Server.lnk"), Hedef);
             using (var s = new ServiceController(VncServis.Ad)) { s.Start(); s.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(20)); }
             Gunluk.Yaz("Kuruldu, sürüm " + Surum.No);
         }
@@ -201,7 +221,7 @@ namespace VncSel
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, EntryPoint = "MoveFileExW")] static extern bool MoveFileEx(string a, string b, int f);
         public static void Sok()
         {
-            Durdur(); ServisSil(VncServis.Ad); Duvar(false); try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "VNC-SEL Server.lnk")); } catch { }
+            Durdur(); ServisSil(VncServis.Ad); Duvar(false); try { File.Delete(Path.Combine(Uy.OrtakProgramlar, "VNC-SEL Server.lnk")); } catch { }
             using (var r = Lm()) { var e = Kayit.Al("", "SasEski") as string; if (e != null) using (var k = r.CreateSubKey(SasYol)) { if (e == "0") k.DeleteValue("SoftwareSASGeneration", false); else k.SetValue("SoftwareSASGeneration", int.Parse(e), RegistryValueKind.DWord); } r.DeleteSubKeyTree(Kaldir, false); }
             Kayit.Sil(); try { Directory.Delete(Path.Combine(Klasor, "Aktarim"), true); } catch { } // çalışan exe silinemez: adını değiştir, yeniden başlatmada silinsin
             try { var c = Hedef + "." + DateTime.Now.Ticks + ".sil"; File.Move(Hedef, c); MoveFileEx(c, null, 4); MoveFileEx(Klasor, null, 4); } catch { }
@@ -210,6 +230,6 @@ namespace VncSel
 
     static class Kisayol
     {
-        public static void Yap(string lnk, string hedef) { try { dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")); dynamic k = sh.CreateShortcut(lnk); k.TargetPath = hedef; k.WorkingDirectory = Path.GetDirectoryName(hedef); k.Save(); } catch { } }
+        public static void Yap(string lnk, string hedef) { try { var k = new Com("WScript.Shell").Yap("CreateShortcut", lnk); k.Ver("TargetPath", hedef); k.Ver("WorkingDirectory", Path.GetDirectoryName(hedef)); k.Yap("Save"); } catch { } }
     }
 }

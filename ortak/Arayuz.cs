@@ -9,7 +9,7 @@ using Microsoft.Win32;
 
 namespace VncSel
 {
-    static class Surum { public const string No = "1.9"; }
+    static class Surum { public const string No = "2.0"; }
 
     class Tema
     {
