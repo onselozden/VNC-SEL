@@ -56,4 +56,7 @@ Aynı ağdaki Windows bilgisayarları uzaktan yönetmek için iki parçalı prog
 ## Derleme
 Linux'ta `mono-mcs` ve `binutils-mingw-w64-x86-64` ile: `git clone https://github.com/mono/reference-assemblies ../reference-assemblies && bash derle.sh`
 
-APK: `main` dalına gönderilince GitHub Actions derler, `apk-cikti` dalına koyar.
+APK: `main` dalına gönderilince GitHub Actions derler, `apk-cikti` dalına koyar. O APK deneme anahtarıyla imzalıdır; `indir/` klasöründeki asıl anahtarla imzalanır.
+
+## Lisans
+MIT
