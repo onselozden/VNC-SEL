@@ -1,0 +1,141 @@
+Performing Streamed Install
+Success
+
+fare tek tik 
+Events injected: 3
+## Network stats: elapsed time=223ms (0ms mobile, 0ms wifi, 223ms not connected)
+args: [-p, com.onsel.vncsel, -f, /data/local/tmp/m.txt, 1]
+ arg: "-p"
+ arg: "com.onsel.vncsel"
+ arg: "-f"
+ arg: "/data/local/tmp/m.txt"
+ arg: "1"
+data="com.onsel.vncsel"
+data="/data/local/tmp/m.txt"
+
+fare cift tik 
+Events injected: 7
+## Network stats: elapsed time=256ms (0ms mobile, 0ms wifi, 256ms not connected)
+args: [-p, com.onsel.vncsel, -f, /data/local/tmp/m.txt, 1]
+ arg: "-p"
+ arg: "com.onsel.vncsel"
+ arg: "-f"
+ arg: "/data/local/tmp/m.txt"
+ arg: "1"
+data="com.onsel.vncsel"
+data="/data/local/tmp/m.txt"
+
+fare cift+surukle Events injected: 37
+## Network stats: elapsed time=924ms (0ms mobile, 0ms wifi, 924ms not connected)
+args: [-p, com.onsel.vncsel, -f, /data/local/tmp/m.txt, 1]
+ arg: "-p"
+ arg: "com.onsel.vncsel"
+ arg: "-f"
+ arg: "/data/local/tmp/m.txt"
+ arg: "1"
+data="com.onsel.vncsel"
+data="/data/local/tmp/m.txt"
+
+fare hizli cift+surukle Events injected: 17
+## Network stats: elapsed time=365ms (0ms mobile, 0ms wifi, 365ms not connected)
+args: [-p, com.onsel.vncsel, -f, /data/local/tmp/m.txt, 1]
+ arg: "-p"
+ arg: "com.onsel.vncsel"
+ arg: "-f"
+ arg: "/data/local/tmp/m.txt"
+ arg: "1"
+data="com.onsel.vncsel"
+data="/data/local/tmp/m.txt"
+
+fare cift+basili tut vents injected: 7
+## Network stats: elapsed time=1387ms (0ms mobile, 0ms wifi, 1387ms not connected)
+args: [-p, com.onsel.vncsel, -f, /data/local/tmp/m.txt, 1]
+ arg: "-p"
+ arg: "com.onsel.vncsel"
+ arg: "-f"
+ arg: "/data/local/tmp/m.txt"
+ arg: "1"
+data="com.onsel.vncsel"
+data="/data/local/tmp/m.txt"
+
+fare duz kaydir Events injected: 15
+## Network stats: elapsed time=269ms (0ms mobile, 0ms wifi, 269ms not connected)
+args: [-p, com.onsel.vncsel, -f, /data/local/tmp/m.txt, 1]
+ arg: "-p"
+ arg: "com.onsel.vncsel"
+ arg: "-f"
+ arg: "/data/local/tmp/m.txt"
+ arg: "1"
+data="com.onsel.vncsel"
+data="/data/local/tmp/m.txt"
+
+dokunma tek tik  1
+Events injected: 3
+## Network stats: elapsed time=63ms (0ms mobile, 0ms wifi, 63ms not connected)
+args: [-p, com.onsel.vncsel, -f, /data/local/tmp/m.txt, 1]
+ arg: "-p"
+ arg: "com.onsel.vncsel"
+ arg: "-f"
+ arg: "/data/local/tmp/m.txt"
+ arg: "1"
+data="com.onsel.vncsel"
+data="/data/local/tmp/m.txt"
+
+dokunma cift tik 
+Events injected: 7
+## Network stats: elapsed time=237ms (0ms mobile, 0ms wifi, 237ms not connected)
+args: [-p, com.onsel.vncsel, -f, /data/local/tmp/m.txt, 1]
+ arg: "-p"
+ arg: "com.onsel.vncsel"
+ arg: "-f"
+ arg: "/data/local/tmp/m.txt"
+ arg: "1"
+data="com.onsel.vncsel"
+data="/data/local/tmp/m.txt"
+
+dokunma cift+surukle Events injected: 37
+## Network stats: elapsed time=887ms (0ms mobile, 0ms wifi, 887ms not connected)
+args: [-p, com.onsel.vncsel, -f, /data/local/tmp/m.txt, 1]
+ arg: "-p"
+ arg: "com.onsel.vncsel"
+ arg: "-f"
+ arg: "/data/local/tmp/m.txt"
+ arg: "1"
+data="com.onsel.vncsel"
+data="/data/local/tmp/m.txt"
+
+dokunma hizli cift+surukle Events injected: 17
+## Network stats: elapsed time=287ms (0ms mobile, 0ms wifi, 287ms not connected)
+args: [-p, com.onsel.vncsel, -f, /data/local/tmp/m.txt, 1]
+ arg: "-p"
+ arg: "com.onsel.vncsel"
+ arg: "-f"
+ arg: "/data/local/tmp/m.txt"
+ arg: "1"
+data="com.onsel.vncsel"
+data="/data/local/tmp/m.txt"
+
+dokunma cift+basili tut vents injected: 7
+## Network stats: elapsed time=1378ms (0ms mobile, 0ms wifi, 1378ms not connected)
+args: [-p, com.onsel.vncsel, -f, /data/local/tmp/m.txt, 1]
+ arg: "-p"
+ arg: "com.onsel.vncsel"
+ arg: "-f"
+ arg: "/data/local/tmp/m.txt"
+ arg: "1"
+data="com.onsel.vncsel"
+data="/data/local/tmp/m.txt"
+
+dokunma duz kaydir Events injected: 15
+## Network stats: elapsed time=207ms (0ms mobile, 0ms wifi, 207ms not connected)
+args: [-p, com.onsel.vncsel, -f, /data/local/tmp/m.txt, 1]
+ arg: "-p"
+ arg: "com.onsel.vncsel"
+ arg: "-f"
+ arg: "/data/local/tmp/m.txt"
+ arg: "1"
+data="com.onsel.vncsel"
+data="/data/local/tmp/m.txt"
+
+
+BITTI
