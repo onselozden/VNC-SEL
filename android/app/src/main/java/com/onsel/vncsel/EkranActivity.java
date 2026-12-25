@@ -9,6 +9,7 @@ import android.view.*;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import java.io.IOException;
+import java.math.BigInteger;
 
 public class EkranActivity extends Activity implements EkranView.Tuslar {
     static Pc pc;
@@ -86,21 +87,17 @@ public class EkranActivity extends Activity implements EkranView.Tuslar {
 
     // ---- bağlantı ----
     private void yaz(String s) { h.post(() -> { durum.setText(s == null ? "" : s); durum.setVisibility(s == null ? View.GONE : View.VISIBLE); }); }
-    private void baslat() { int n = ++nesil; Pc p = pc; String kayitli = p.parola, st = Pc.Gizle.ac(Ui.ayar(this).getString("standart", "")), standart = st.isEmpty() ? "1" : st; new Thread(() -> dongu(n, p, kayitli.isEmpty() ? standart : kayitli)).start(); }
-    private void dongu(int n, Pc p, String parola) {
-        for (int deneme = 0; !bitti && n == nesil; deneme++) {
+    private void baslat() { int n = ++nesil; Pc p = pc; new Thread(() -> dongu(n, p)).start(); }
+    private void dongu(int n, Pc p) {
+        int key = 0; for (int deneme = 0; !bitti && n == nesil; deneme++) {
             Istemci i = new Istemci(olay); i.kalite = kalite; try {
-                yaz(ilkOldu ? "Yeniden bağlanıyor…" : p.baslik() + "\nBağlanıyor…"); int sor = p.port <= 0 || ilkOldu || deneme > 0 ? Kesif.portSor(p.ip) : 0, port = sor > 0 ? sor : p.port > 0 ? p.port : 5900; i.baglan(p.ip, port, parola); if (bitti || n != nesil) { i.kapat(); return; }
+                yaz(ilkOldu ? "Yeniden bağlanıyor…" : p.baslik() + "\nBağlanıyor…"); BigInteger us = Ozel.us(key); int sor = p.port <= 0 || ilkOldu || deneme > 0 ? Kesif.portSor(p.ip) : 0, port = sor > 0 ? sor : p.port > 0 ? p.port : 5900; i.baglan(p.ip, port, us); if (bitti || n != nesil) { i.kapat(); return; }
                 ist = i; ev.ist = i; i.duraklat(!onde); ilkOldu = true; deneme = 0; yaz(null); h.post(() -> { p.son = System.currentTimeMillis(); p.port = port; Pc.kaydet(this); panoBak(); }); i.calis();
-            } catch (Istemci.ParolaHatasi e) { h.post(() -> parolaSor(p)); return; }
+            } catch (Istemci.AnahtarHatasi e) { if (bitti || n != nesil) return; if (key + 1 < Ozel.adet()) { key++; continue; } h.post(() -> hataGoster(e.getMessage())); return; }
             catch (IOException | RuntimeException e) { if (bitti || n != nesil) return; if (!ilkOldu && deneme == 0) continue; if (!ilkOldu) { String m = e.getMessage() == null ? "Bağlanılamadı" : e.getMessage(); h.post(() -> hataGoster(m)); return; } }
             finally { i.kapat(); if (ist == i) { ist = null; ev.ist = null; } }
             if (!bitti && n == nesil) { yaz("Bağlantı koptu\nYeniden bağlanıyor…"); Kesif.uyu(Math.min(5000, 700 + deneme * 700)); }
         }
-    }
-    private void parolaSor(Pc p) {
-        if (bitti || isFinishing()) return; yaz(null); EditText e = Ui.kutu(this, "Parola", Ui.PAROLA); boolean[] ok = {false}; Runnable git = () -> { ok[0] = true; p.parola = e.getText().toString(); baslat(); };
-        Dialog d = Ui.pencere(this, p.baslik() + " parolası", e, "Bağlan", git); e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE); e.setOnEditorActionListener((v, i, k) -> { git.run(); d.dismiss(); return true; }); d.setOnDismissListener(x -> { if (!ok[0]) finish(); else tamEkran(); }); d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE); d.show(); e.requestFocus();
     }
     private void hataGoster(String s) { if (bitti || isFinishing()) return; yaz(null); boolean[] ok = {false}; Dialog d = Ui.pencere(this, pc.baslik(), Ui.yazi(this, s, 16, Ui.yazi, false), "Yeniden dene", () -> { ok[0] = true; baslat(); }); d.setOnDismissListener(x -> { if (!ok[0]) finish(); }); d.show(); }
 

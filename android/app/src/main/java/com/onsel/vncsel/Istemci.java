@@ -14,7 +14,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-/** VNC-SEL Server bağlantısı: 2048 bit DH + parola kanıtı + AES-256 / HMAC-SHA256, ZRLE ve JPEG. Android'e bağlı değildir. */
+/** VNC-SEL Server bağlantısı: 2048 bit DH + key kanıtı + AES-256 / HMAC-SHA256, ZRLE ve JPEG. Android'e bağlı değildir. */
 class Istemci {
     interface Olay {
         void boyut(int w, int h);
@@ -24,7 +24,7 @@ class Istemci {
         /** ARGB, tam w*h; çözülemezse null */
         int[] jpeg(byte[] b, int w, int h);
     }
-    static class ParolaHatasi extends IOException { ParolaHatasi() { super("Parola yanlış"); } }
+    static class AnahtarHatasi extends IOException { AnahtarHatasi() { super("Bu Server başka bir key ile kurulmuş.\nMenüden Key'i değiştir'e basıp onun keyini yaz."); } }
 
     static final int JPEG = 0x44424A50;
     static final BigInteger P = new BigInteger("ffffffffffffffffc90fdaa22168c234c4c6628b80dc1cd129024e088a67cc74020bbea63b139b22514a08798e3404ddef9519b3cd3a431b302b0a6df25f14374fe1356d6d51c245e485b576625e7ec6f44c42e9a637ed6b0bff5cb6f406b7edee386bfb5a899fa5ae9f24117c4b1fe649286651ece45b3dc2007cb8a163bf0598da48361c55d39a69163fa8fd24cf5f83655d23dca3ad961c62f356208552bb9ed529077096966d670c354e4abc9804f1746c08ca18217c32905e462e36ce3be39e772c180e86039b2783a2ec07a28fb5c55df06f4c52c9de2bcbf6955817183995497cea956ae515d2261898fa051015728e5a8aacaa68ffffffffffffffff", 16);
@@ -99,16 +99,16 @@ class Istemci {
     }
     private void ham(byte[] b) throws IOException { cik.write(sifre != null ? sifre.kapa(b) : b); cik.flush(); }
 
-    void baglan(String ip, int port, String parola) throws IOException {
+    void baglan(String ip, int port, BigInteger key) throws IOException {
         try { tcp.setTcpNoDelay(true); tcp.setReceiveBufferSize(1 << 19); tcp.connect(new InetSocketAddress(ip, port), 5000); } catch (IOException e) { throw new IOException("Bilgisayara ulaşılamadı"); }
         tcp.setSoTimeout(15000); gir = new BufferedInputStream(tcp.getInputStream(), 1 << 16); cik = tcp.getOutputStream();
         if (!new String(oku(12), StandardCharsets.US_ASCII).startsWith("RFB 003.")) throw new IOException("VNC-SEL Server değil"); ham(metin("RFB 003.008\n"));
-        int n = u8(); if (n == 0) throw new IOException("Sunucu reddetti"); boolean var = false; for (byte t : oku(n)) if ((t & 255) == 219) var = true; if (!var) throw new IOException("Bu bilgisayarda VNC-SEL Server yok"); ham(new byte[]{(byte) 219});
-        byte[] bas = oku(292), tuz = Arrays.copyOf(bas, 16); int tur = (bas[16] & 255) << 24 | (bas[17] & 255) << 16 | (bas[18] & 255) << 8 | bas[19] & 255; if (tur < 10000 || tur > 2000000) throw new IOException("Geçersiz sunucu");
+        int n = u8(); if (n == 0) throw new IOException("Sunucu reddetti"); boolean eski = false, var = false; for (byte t : oku(n)) if ((t & 255) == 219) eski = true; else if ((t & 255) == Ozel.TIP) var = true; if (!var) throw new IOException(eski ? "Bu bilgisayarda eski VNC-SEL Server var. Yenisini kur." : "Bu bilgisayarda VNC-SEL Server yok"); ham(new byte[]{(byte) Ozel.TIP});
+        byte[] bas = oku(292);
         BigInteger A = new BigInteger(1, Arrays.copyOfRange(bas, 36, 292)); if (A.compareTo(BigInteger.ONE) <= 0 || A.compareTo(P.subtract(BigInteger.ONE)) >= 0) throw new IOException("Geçersiz anahtar");
-        BigInteger us = new BigInteger(1, rastgele(40)); byte[] z = sayi256(A.modPow(us, P)), an = parolaAnahtari(parola, tuz, tur), ist = birlestir(rastgele(16), sayi256(BigInteger.valueOf(2).modPow(us, P)));
+        BigInteger us = new BigInteger(1, rastgele(40)); byte[] z = sayi256(A.modPow(us, P)), an = Ozel.kimlik(A, key), ist = birlestir(rastgele(16), sayi256(BigInteger.valueOf(2).modPow(us, P)));
         ham(birlestir(ist, hmac(an, metin("istemci"), z, bas, ist)));
-        if (s32() != 0) throw new ParolaHatasi();
+        if (s32() != 0) throw new AnahtarHatasi();
         if (!MessageDigest.isEqual(oku(32), hmac(an, metin("sunucu"), z, bas, ist))) throw new IOException("Sunucu doğrulanamadı");
         Sifre s = new Sifre(gir, hmac(an, metin("oturum"), z, bas, ist)); sifre = s; gir = s;
         ham(new byte[]{1}); int w = u16(), h = u16(); oku(16); int na = s32(); if (na < 0 || na > 65536) throw new IOException("Bozuk veri"); ad = new String(oku(na), StandardCharsets.UTF_8); boyut(w, h); tcp.setSoTimeout(0); tcp.setKeepAlive(true);
@@ -123,7 +123,7 @@ class Istemci {
     void iste(boolean artimli) { yolla(new Yaz().u8(3).u8(artimli ? 1 : 0).u16(0).u16(0).u16(W).u16(H).toByteArray()); }
     void fare(int x, int y, int d) { yolla(new Yaz().u8(5).u8(d).u16(x).u16(y).toByteArray()); }
     void tus(int ks, boolean bas) { yolla(new Yaz().u8(4).u8(bas ? 1 : 0).u16(0).s32(ks).toByteArray()); }
-    void panoYolla(String s) { if (s.length() > 1 << 20) return; byte[] b = s.replace("\r\n", "\n").replace("\n", "\r\n").getBytes(StandardCharsets.UTF_8); yolla(new Yaz().u8(200).u8(0).u8(0).u8(0).s32(b.length).b(b).toByteArray()); }
+    void panoYolla(String s) { if (s.length() > 1 << 20 || Ozel.icerir(s)) return; byte[] b = s.replace("\r\n", "\n").replace("\n", "\r\n").getBytes(StandardCharsets.UTF_8); yolla(new Yaz().u8(200).u8(0).u8(0).u8(0).s32(b.length).b(b).toByteArray()); }
     /** Uygulama arkadayken ekran istenmez */
     synchronized void duraklat(boolean d) { dur = d; if (!d && bekleyenIstek) { bekleyenIstek = false; iste(true); } }
     private synchronized void sonraki(boolean artimli) { if (dur) bekleyenIstek = true; else iste(artimli); }

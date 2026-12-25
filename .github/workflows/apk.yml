@@ -1,7 +1,7 @@
 name: APK
 on:
   push:
-    branches: [ main, deneme ]
+    branches: [ deneme ]
     paths: [ 'android/**', '.github/workflows/apk.yml' ]
 permissions:
   contents: write

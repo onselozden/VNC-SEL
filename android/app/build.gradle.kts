@@ -2,7 +2,7 @@ plugins { id("com.android.application") }
 android {
     namespace = "com.onsel.vncsel"
     compileSdk = 34
-    defaultConfig { applicationId = "com.onsel.vncsel"; minSdk = 24; targetSdk = 34; versionCode = 20; versionName = "2.0" }
+    defaultConfig { applicationId = "com.onsel.vncsel"; minSdk = 24; targetSdk = 34; versionCode = 26; versionName = "2.6" }
     // İmza anahtarı depoda durmaz. IMZA_DOSYA ve IMZA_SIFRE verilirse onunla, verilmezse deneme anahtarıyla imzalanır
     val imza = System.getenv("IMZA_DOSYA")
     signingConfigs { if (imza != null) create("sel") { storeFile = file(imza); storePassword = System.getenv("IMZA_SIFRE"); keyAlias = "vncsel"; keyPassword = System.getenv("IMZA_SIFRE") } }

@@ -14,12 +14,20 @@ public class AnaActivity extends Activity {
     private final Handler h = new Handler(Looper.getMainLooper()); private Kesif kesif; private LinearLayout liste; private TextView alt; private long basla;
     private final Runnable saniye = new Runnable() { @Override public void run() { ciz(); h.postDelayed(this, 3000); } };
 
-    @Override protected void onCreate(Bundle b) { super.onCreate(b); Pc.yukle(this); kur(); }
+    @Override protected void onCreate(Bundle b) { super.onCreate(b); Pc.yukle(this); String k = oku("key"); Ozel.koy(k, oku("keyEski")); kur(); if (k.isEmpty()) keySor("", null, null); }
+    private String oku(String ad) { return Pc.Gizle.ac(Ui.ayar(this).getString(ad, "")); }
+    /** Key bir kere yazılır, telefonun anahtar deposuyla şifrelenip saklanır */
+    private void keySor(String ilk, String hata, Runnable sonra) {
+        Ui.yazSor(this, "Key'i değiştir", hata != null ? hata : "k.txt'ye yazdığın keyin aynısını yaz (en az " + Ozel.EN_AZ + " karakter). Bir kere yazman yeterli.", ilk, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, s -> {
+            String k = Ozel.kirp(s); if (k.length() < Ozel.EN_AZ) { keySor(s, "Key en az " + Ozel.EN_AZ + " karakter olmalı.", sonra); return; } String simdi = oku("key"), eski = simdi.isEmpty() || simdi.equals(k) ? oku("keyEski") : simdi, g = Pc.Gizle.kapa(k);
+            Ozel.koy(k, eski); Ui.ayar(this).edit().putString("key", g).putString("keyEski", Pc.Gizle.kapa(eski)).apply(); if (g.isEmpty()) Ui.bilgi(this, "Key bu telefonda saklanamadı, her açılışta sorulacak."); else if (sonra == null) Ui.bilgi(this, "Key kaydedildi."); if (sonra != null) sonra.run();
+        });
+    }
     private void kur() {
         Ui.tema(this); Window w = getWindow(); w.setStatusBarColor(Ui.zemin); w.setNavigationBarColor(Ui.zemin); int f = 0; if (!Ui.koyu) { f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR; if (Build.VERSION.SDK_INT >= 26) f |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR; else w.setNavigationBarColor(0xFF14181F); } w.getDecorView().setSystemUiVisibility(f);
         LinearLayout k = new LinearLayout(this); k.setOrientation(LinearLayout.VERTICAL); k.setBackgroundColor(Ui.zemin); int p = Ui.dp(this, 16);
         LinearLayout ust = new LinearLayout(this); ust.setGravity(Gravity.CENTER_VERTICAL); ust.setPadding(p, Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 8)); ImageView i = new ImageView(this); i.setImageResource(R.drawable.logo); ust.addView(i, Ui.dp(this, 44), Ui.dp(this, 44));
-        LinearLayout ya = new LinearLayout(this); ya.setOrientation(LinearLayout.VERTICAL); ya.setPadding(Ui.dp(this, 12), 0, 0, 0); ya.addView(Ui.yazi(this, "VNC-SEL", 20, Ui.yazi, true)); alt = Ui.yazi(this, "", 13, Ui.soluk, false); ya.addView(alt); ust.addView(ya, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout ya = new LinearLayout(this); ya.setOrientation(LinearLayout.VERTICAL); ya.setPadding(Ui.dp(this, 12), 0, 0, 0); ya.addView(Ui.yazi(this, "VNC-SEL Viewer", 20, Ui.yazi, true)); alt = Ui.yazi(this, "", 13, Ui.soluk, false); ya.addView(alt); ust.addView(ya, new LinearLayout.LayoutParams(0, -2, 1));
         ust.addView(new Simge(this, 0, "Yenile", () -> { if (kesif != null) kesif.simdi = true; basla = SystemClock.elapsedRealtime(); ciz(); }), Ui.dp(this, 48), Ui.dp(this, 48)); ust.addView(new Simge(this, 1, "Menü", this::menu), Ui.dp(this, 48), Ui.dp(this, 48)); k.addView(ust);
         ScrollView s = new ScrollView(this); s.setClipToPadding(false); s.setPadding(p, Ui.dp(this, 4), p, p); liste = new LinearLayout(this); liste.setOrientation(LinearLayout.VERTICAL); s.addView(liste); k.addView(s, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.setMargins(p, Ui.dp(this, 6), p, p); k.addView(Ui.buton(this, "IP ile bağlan", true, this::ipSor), lp); setContentView(k); ciz();
@@ -49,11 +57,11 @@ public class AnaActivity extends Activity {
         String a = p.ip + (p.kul.isEmpty() ? "" : "  ·  " + p.kul) + (p.takma.isEmpty() || p.ad.isEmpty() ? "" : "  ·  " + p.ad) + (p.aktif() ? "" : "  ·  kapalı"); t = Ui.yazi(this, a, 14, Ui.soluk, false); t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END); y.addView(t); s.addView(y, new LinearLayout.LayoutParams(0, -2, 1));
         if (p.favori) s.addView(new Simge(this, 2, null, null), Ui.dp(this, 28), Ui.dp(this, 28)); s.setOnClickListener(v -> baglan(p)); s.setOnLongClickListener(v -> { pcMenu(p); return true; }); return s;
     }
-    private void baglan(Pc p) { if (!Pc.L.contains(p)) Pc.L.add(p); Pc.kaydet(this); EkranActivity.pc = p; startActivity(new Intent(this, EkranActivity.class)); }
+    private void baglan(Pc p) { if (Ozel.adet() == 0) { keySor("", null, () -> baglan(p)); return; } if (!Pc.L.contains(p)) Pc.L.add(p); Pc.kaydet(this); EkranActivity.pc = p; startActivity(new Intent(this, EkranActivity.class)); }
     private void pcMenu(Pc p) {
-        Ui.secim(this, p.baslik(), new String[]{"Bağlan", p.favori ? "Favorilerden çıkar" : "Favorilere ekle", "Ad ver", "Parolasını değiştir", "Listeden sil"}, -1, i -> {
+        Ui.secim(this, p.baslik(), new String[]{"Bağlan", p.favori ? "Favorilerden çıkar" : "Favorilere ekle", "Ad ver", "Listeden sil"}, -1, i -> {
             if (i == 0) baglan(p); else if (i == 1) { p.favori = !p.favori; bitti(); } else if (i == 2) Ui.yazSor(this, "Ad ver", "Boş bırakırsan bilgisayarın kendi adı görünür.", p.takma, Ui.METIN, s -> { p.takma = s.trim(); bitti(); });
-            else if (i == 3) Ui.yazSor(this, "Bu bilgisayarın parolası", "Boş bırakırsan standart parola denenir.", "", Ui.PAROLA, s -> { p.parola = s; bitti(); }); else { Pc.L.remove(p); bitti(); }
+            else { Pc.L.remove(p); bitti(); }
         });
     }
     private void bitti() { Pc.kaydet(this); ciz(); }
@@ -64,11 +72,11 @@ public class AnaActivity extends Activity {
         });
     }
     private void menu() {
-        Ui.secim(this, "Ayarlar", new String[]{"Tema", "Başka ağ ekle", "Standart parola", "Kapanan bilgisayar süresi", "Hakkında"}, -1, i -> {
+        Ui.secim(this, "Ayarlar", new String[]{"Tema", "Başka ağ ekle", "Key'i değiştir", "Kapanan bilgisayar süresi", "Hakkında"}, -1, i -> {
             SharedPreferences a = Ui.ayar(this);
             if (i == 0) Ui.secim(this, "Tema", new String[]{"Telefon ile aynı", "Beyaz (açık)", "Siyah (koyu)"}, a.getInt("tema", 0), s -> { a.edit().putInt("tema", s).apply(); imza = ""; kur(); });
             else if (i == 1) Ui.yazSor(this, "Başka ağ ekle", "Örnek: 172.20.20.0/24\nBirden çoksa virgülle ayır.", a.getString("ekag", ""), Ui.METIN, s -> { for (String x : s.trim().split("[,; ]+")) if (!x.isEmpty() && Kesif.agCoz(x) == null) { Ui.bilgi(this, "Ağ yanlış yazılmış: " + x); return; } a.edit().putString("ekag", s.trim()).apply(); ipler(); if (kesif != null) kesif.simdi = true; });
-            else if (i == 2) Ui.yazSor(this, "Standart parola", "Parolası ayrıca kaydedilmemiş bilgisayarlarda bu denenir. Boş bırakırsan 1 olur.", "", Ui.PAROLA, s -> a.edit().putString("standart", Pc.Gizle.kapa(s)).apply());
+            else if (i == 2) keySor("", null, null);
             else if (i == 3) Ui.secim(this, "Kapanan bilgisayar listede kalsın", new String[]{"12 saat", "24 saat"}, saat() == 12 ? 0 : 1, s -> { a.edit().putInt("saat", s == 0 ? 12 : 24).apply(); ciz(); });
             else Ui.hakkinda(this);
         });
