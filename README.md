@@ -8,11 +8,16 @@ Aynı ağdaki Windows bilgisayarları uzaktan yönetmek için iki parçalı prog
 
 ## Server
 - Soru sormadan kurulur (yalnızca UAC onayı), Windows servisi olarak açılışta başlar
-- İlk parola **1**. Yanına `parola.txt` konursa onunla kurulur. Kurduktan sonra değiştirin
-- Ayarlar ve kaldırma parolayla açılır
+- Parola yoktur, bağlantıyı **key** açar (aşağıda)
 - Kilit ekranında, UAC penceresinde ve oturum açılmadan da çalışacak şekilde yazıldı
-- Yalnızca iç ağdan bağlantı kabul eder, 8 yanlış parolada o bilgisayarı 5 dakika engeller
-- Saatin yanındaki simge IP'yi gösterir, biri bağlanınca haber verir
+- Yalnızca iç ağdan bağlantı kabul eder, art arda yanlış keyde o bilgisayarı bir süre engeller
+- Saatin yanındaki simge IP'yi gösterir, biri bağlanınca haber verir; sağ tıkla bağlantı kesilir
+
+## Key (k.txt)
+- Kurmadan önce programların yanındaki `k.txt` dosyasına kendi keyinizi yazın (en az 12 karakter), Server ve Viewer aynı keyi kullanır
+- Sonradan iki programda da **Key'i değiştir** ile değiştirilir
+- Server keyin kendisini değil, yalnızca açık yarısını saklar
+- `k.txt` boşsa Server keysiz kurulur: aynı ağda Viewer'ı olan herkes bağlanabilir
 
 ## Viewer
 - Ağdaki açık bilgisayarları ad, kullanıcı ve IP ile kendisi listeler; başka ağlar eklenebilir
@@ -23,14 +28,13 @@ Aynı ağdaki Windows bilgisayarları uzaktan yönetmek için iki parçalı prog
 - İki yönde dosya, klasör ve metin kopyala-yapıştır; sürükle-bırak ile karşının masaüstüne gönderme
 - Aynı anda birden çok bağlantı; her biri görev çubuğunda ayrı durur, ana pencere kapansa da sürer
 - Bağlantı koparsa kendisi yeniden bağlanır
-- Klasik parolalı başka VNC sunucularına da IP yazarak bağlanabilir (bu bağlantılar şifresizdir)
 
 ## Android Viewer
 - Ağdaki bilgisayarları telefonda listeler; favori, ad verme, IP ile bağlanma, başka ağ ekleme
 - Fare (parmakla imleç) ya da dokunma; iki parmakla yakınlaştırma ve kaydırma, basılı tutunca sağ tık
 - Kutular: Ctrl+Alt+Del, Klavye, Fare/Dokunma, Oran, Kalite, Kapat. Klavyede Esc, Tab, Ctrl, Alt, oklar, F1-F12
 - Metin kopyala-yapıştır iki yönde; bağlantı koparsa yeniden bağlanır. Android 7 ve üstü
-- Dosya aktarımı henüz yok
+- Dosya aktarımı yok, keysiz kurulan Server'a bağlanmaz
 
 ## Windows 7 Server
 - `VNC-SEL-Server-Win7.exe`: Windows 7'nin .NET 3.5'iyle çalışır, 32 ve 64 bit aynı exe
@@ -41,6 +45,10 @@ Aynı ağdaki Windows bilgisayarları uzaktan yönetmek için iki parçalı prog
 - Windows 10 / 11, ek kurulum gerekmez (.NET Framework 4.5+)
 
 ## Sürümler
+- **2.6** Standart parola kaldırıldı; Android Viewer key düzenine geçti
+- **2.5** Karşıdan buraya kopyalama ve sürükleme
+- **2.4** k.txt keyi, Key'i değiştir, yeniden çizilen düğmeler
+- **2.3** Pencere dışından tutup boyutlandırma
 - **2.0** Android Viewer, Windows 7 Server
 - **1.9** Bilgisayarı anakart ve MAC adresinden tanıma
 - **1.8** Kapanan bilgisayar 12/24 saat sonra listeden silinir
@@ -56,7 +64,9 @@ Aynı ağdaki Windows bilgisayarları uzaktan yönetmek için iki parçalı prog
 ## Derleme
 Linux'ta `mono-mcs` ve `binutils-mingw-w64-x86-64` ile: `git clone https://github.com/mono/reference-assemblies ../reference-assemblies && bash derle.sh`
 
-APK: `main` dalına gönderilince GitHub Actions derler, `apk-cikti` dalına koyar. O APK deneme anahtarıyla imzalıdır; `indir/` klasöründeki asıl anahtarla imzalanır.
+Keysiz kurulumda kullanılan gömülü anahtar çifti depoda yoktur; `derle.sh` yoksa yenisini üretir. Kendi derlediğiniz keysiz Server ile yayındaki Viewer bu yüzden birbirine bağlanmaz, k.txt keyiyle bağlanır.
+
+APK: `android` klasöründe `gradle assembleRelease` ya da GitHub'da **Actions > APK**. Bu APK deneme anahtarıyla imzalanır.
 
 ## Lisans
 MIT

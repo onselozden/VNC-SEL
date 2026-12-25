@@ -14,7 +14,7 @@ namespace VncSel
     class Aktarim
     {
         public const int MESAJ = 210, KOD = 0x5653444F, Parca = 256 * 1024;
-        const int TEKLIF = 1, LISTEISTE = 2, LISTE = 3, OKU = 4, VERI = 5, BITTI = 6;
+        const int TEKLIF = 1, LISTEISTE = 2, LISTE = 3, OKU = 4, VERI = 5, BITTI = 6, SURUKLE = 7;
         readonly Action<byte[]> yolla; volatile bool kapali; int sonId;
         public Func<IDisposable> Kimlik = () => null; public Action<Teklif> TeklifGeldi = t => { }; public Action<uint, bool, string> BittiGeldi = (i, o, s) => { }; public Action<uint, long> Okundu = (i, n) => { };
         class Sahip { public List<DosyaKaydi> L; public volatile bool Iptal; public long Okunan; }
@@ -70,6 +70,7 @@ namespace VncSel
             uint id = (uint)Interlocked.Increment(ref sonId); lock (sahip) { sahip[id] = new Sahip { L = l }; sahipSira.Add(id); if (sahipSira.Count > 6) { sahip.Remove(sahipSira[0]); sahipSira.RemoveAt(0); } }
             var y = Bas(TEKLIF).S32((int)id).U8(hedef).S32(DosyaSay(l)); S64(y, Topla(l)); Metin(y, l.Count > 0 ? l[0].Ad : ""); Gonder(y); return id;
         }
+        public Action SurukleGeldi = () => { }; public void SurukleIste() { Gonder(Bas(SURUKLE)); } // Viewer: fare basılıyken pencerenin dışına çıkıldı
         public void IptalEt(uint id) { lock (sahip) { Sahip s; if (sahip.TryGetValue(id, out s)) s.Iptal = true; } }
         Sahip Bul(uint id) { lock (sahip) { Sahip s; return sahip.TryGetValue(id, out s) && !s.Iptal ? s : null; } }
 
@@ -100,6 +101,7 @@ namespace VncSel
                 case LISTEISTE: { uint id = (uint)o.S32(); isler.Add(() => ListeVer(id)); break; }
                 case OKU: { if (isler.Count > 4096) throw new IOException("Çok fazla istek"); uint id = (uint)o.S32(); int no = o.S32(); long yer = o.S64(); int n = o.S32(); isler.Add(() => ParcaVer(id, no, yer, n)); break; }
                 case LISTE: case VERI: { uint id = (uint)o.S32(); BlockingCollection<byte[]> k; if (bekleyen.TryGetValue(id, out k)) k.Add(p); break; }
+                case SURUKLE: SurukleGeldi(); break;
                 case BITTI: { uint id = (uint)o.S32(); bool ok = o.U8() != 0; var s = o.Metin(); lock (sahip) { sahip.Remove(id); sahipSira.Remove(id); } BittiGeldi(id, ok, s); break; }
             }
         }

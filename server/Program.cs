@@ -26,12 +26,18 @@ namespace VncSel
             Ui.Baslat();
             if (e == "--simge") { bool y; using (new Mutex(true, @"Local\VNCSEL_Simge", out y)) if (y) Application.Run(new Simge()); return 0; }
             bool kurulu = string.Equals(Ben, Kurulum.Hedef, StringComparison.OrdinalIgnoreCase);
-            if (!Yonetici) return Yukselt(e, kurulu);
             try
             {
-                if (e == "--kaldir") { if (!ParolaSor()) return 1; if (!Mesaj.Sor("VNC-SEL Server bu bilgisayardan kaldırılsın mı?")) return 1; Kurulum.Sok(); Mesaj.Bilgi("Kaldırıldı."); return 0; }
-                if (!kurulu || !Kurulum.ServisVar) { Kurulum.Kur(); return 0; } // sessiz kurulum / güncelleme
-                if (ParolaSor()) Application.Run(new AyarForm()); return 0;
+                if (e == "--kaldir") { if (!Yonetici) return Yukselt(e, kurulu); if (!Mesaj.Sor("VNC-SEL Server bu bilgisayardan kaldırılsın mı?")) return 1; Kurulum.Sok(); Mesaj.Bilgi("Kaldırıldı."); return 0; }
+                if (e == "--key")
+                {
+                    if (!Yonetici) return Yukselt(e, kurulu); var nk = Ozel.KSor(null, "Yeni key (en az 12 karakter). Viewer'a da aynısını yaz.", "Key boş. Program keysiz çalışacak, aynı ağda VNC-SEL Viewer'ı olan herkes bağlanabilir. Emin misiniz?"); if (nk == null) return 1;
+                    Kayit.Koy("", "Acik", nk == "" ? null : Kripto.Acik(Ozel.AnahtarUs(nk))); Mesaj.Bilgi(nk == "" ? "Program artık keysiz." : "Key değişti. Viewer'da da aynı keyi yaz."); return 0;
+                }
+                if (kurulu && Kurulum.ServisVar) { Application.Run(new DurumForm()); return 0; } // şifre ve yönetici onayı gerekmez
+                if (!Yonetici) return Yukselt(e, kurulu);
+                if (!kurulu && Ozel.KOku(Path.GetDirectoryName(Ben)) == null && Kayit.Al("", "Acik") == null && !Mesaj.Sor("k.txt boş ya da programın yanında değil. Program keysiz kurulacak, emin misiniz?\n\nKeysiz kurulursa aynı ağda VNC-SEL Viewer'ı olan herkes bu bilgisayara bağlanabilir.\n\nKendi keyini kullanmak için Hayır'a bas. Zip'i bir klasöre çıkar, k.txt'nin içine keyini yaz ve oradan kur.")) return 1;
+                Kurulum.Kur(); return 0; // sessiz kurulum / güncelleme
             }
             catch (Exception x) { Gunluk.Yaz("HATA " + x); Mesaj.Hata("İşlem tamamlanamadı:\n" + x.Message); return 2; }
         }
@@ -41,16 +47,11 @@ namespace VncSel
             var yol = Ben; string gecici = null;
             if (!kurulu)
             {   // ağ sürücüsünden (Z: gibi) çalıştırılırsa yönetici oturumu o sürücüyü göremez: önce geçici klasöre al
-                try { gecici = Path.Combine(Path.GetTempPath(), "VNC-SEL-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(gecici); yol = Path.Combine(gecici, Kurulum.Exe); File.Copy(Ben, yol, true); var p = Path.Combine(Path.GetDirectoryName(Ben), "parola.txt"); if (File.Exists(p)) File.Copy(p, Path.Combine(gecici, "parola.txt"), true); } catch { yol = Ben; }
+                try { gecici = Path.Combine(Path.GetTempPath(), "VNC-SEL-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(gecici); yol = Path.Combine(gecici, Kurulum.Exe); File.Copy(Ben, yol, true); var kd = Path.Combine(Path.GetDirectoryName(Ben), Ozel.KAd); if (File.Exists(kd)) File.Copy(kd, Path.Combine(gecici, Ozel.KAd), true); } catch { yol = Ben; }
             }
             try { using (var p = Process.Start(new ProcessStartInfo(yol, arg) { UseShellExecute = true, Verb = "runas" })) { if (kurulu) return 0; p.WaitForExit(); return p.ExitCode; } }
             catch (System.ComponentModel.Win32Exception) { return 1; }
             finally { if (gecici != null) try { Directory.Delete(gecici, true); } catch { } }
-        }
-        static bool ParolaSor()
-        {
-            for (int i = 0; i < 5; i++) using (var f = new ParolaForm("VNC-SEL Server", i == 0 ? "Ayarlar için parola" : "Parola yanlış, tekrar dene", false)) { if (f.ShowDialog() != DialogResult.OK) return false; if (Kayit.ParolaDogru(f.K.Text)) { return true; } Thread.Sleep(600); }
-            return false;
         }
         public static string IpListe()
         {
@@ -63,8 +64,8 @@ namespace VncSel
         readonly NotifyIcon n = new NotifyIcon(); readonly System.Windows.Forms.Timer t = new System.Windows.Forms.Timer { Interval = 1500 }; string son = "";
         public Simge()
         {
-            n.Icon = Logo.Ikon(); var m = new ContextMenuStrip(); m.Items.Add("Ayarlar", null, (s, e) => Ac()); m.Items.Add("Hakkında", null, (s, e) => { using (var f = new HakkindaForm("VNC-SEL Server") { StartPosition = FormStartPosition.CenterScreen }) f.ShowDialog(); }); MenuRenk.Boya(m);
-            n.ContextMenuStrip = m; n.DoubleClick += (s, e) => Ac(); n.Visible = true; t.Tick += (s, e) => Bak(); t.Start(); Bak();
+            n.Icon = Logo.Ikon(); var m = new ContextMenuStrip(); var kes = m.Items.Add("Bağlantıyı kes", null, (s, e) => Ajan.Kes()); m.Opening += (s, e) => kes.Enabled = !string.IsNullOrEmpty(Kayit.Al(@"\Durum", "Bagli") as string); m.Items.Add("Aç", null, (s, e) => Ac()); m.Items.Add("Hakkında", null, (s, e) => { using (var f = new HakkindaForm("VNC-SEL Server") { StartPosition = FormStartPosition.CenterScreen }) f.ShowDialog(); }); MenuRenk.Boya(m);
+            n.ContextMenuStrip = m; n.DoubleClick += (s, e) => Ac(); n.Visible = true; PanoKopru.Baslat(); t.Tick += (s, e) => Bak(); t.Start(); Bak();
             if (Ayar.Oku("IlkBildirim", "") != Surum.No) { Ayar.Yaz("IlkBildirim", Surum.No); n.ShowBalloonTip(6000, "VNC-SEL Server kuruldu", Environment.MachineName + "\n" + Program.IpListe(), ToolTipIcon.Info); }
         }
         static void Ac() { try { Process.Start(new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName) { UseShellExecute = true }); } catch { } }
@@ -77,25 +78,26 @@ namespace VncSel
         protected override void ExitThreadCore() { n.Visible = false; base.ExitThreadCore(); }
     }
 
-    class AyarForm : TemelForm
+    // Çift tıklayınca açılan durum ekranı. Değiştirilebilen bir ayar yoktur.
+    class DurumForm : TemelForm
     {
-        readonly System.Windows.Forms.Timer z = new System.Windows.Forms.Timer { Interval = 1500 }; Label durum;
-        public AyarForm() : base("VNC-SEL Server", 460, 436, true) { MinimizeBox = true; Kur(); z.Tick += (s, e) => Durum(); z.Start(); }
-        void Durum() { var b = Kayit.Al(@"\Durum", "Bagli") as string ?? ""; durum.Text = b == "" ? "● Çalışıyor, bağlantı bekliyor" : "● Bağlı: " + b; }
+        readonly System.Windows.Forms.Timer z = new System.Windows.Forms.Timer { Interval = 1500 }; Label durum, bagli, ip;
+        public DurumForm() : base("VNC-SEL Server", 440, 330, true) { MinimizeBox = true; Kur(); z.Tick += (s, e) => Yenile(); z.Start(); }
+        static bool Calisiyor { get { try { using (var s = new ServiceController(VncServis.Ad)) return s.Status == ServiceControllerStatus.Running; } catch { return false; } } }
+        void Yenile()
+        {
+            var t = Tema.Simdi; bool c = Calisiyor; var b = c ? Kayit.Al(@"\Durum", "Bagli") as string ?? "" : ""; durum.Text = c ? "● Çalışıyor" + (Kayit.Al("", "Acik") != null ? "  (kendi keyiyle)" : "  (keysiz)") : "● Servis çalışmıyor"; durum.ForeColor = c ? t.Basari : t.Hata;
+            bagli.Text = b == "" ? "Kimse bağlı değil" : b.Replace(", ", "\n"); bagli.ForeColor = b == "" ? t.Soluk : t.Yazi; ip.Text = Program.IpListe().Replace(", ", "\n");
+        }
         void Kur()
         {
-            SuspendLayout(); while (Controls.Count > 0) Controls[0].Dispose(); var t = Tema.Simdi; BackColor = t.Zemin;
+            SuspendLayout(); while (Controls.Count > 0) Controls[0].Dispose(); var t = Tema.Simdi; BackColor = t.Zemin; var u = ContentAlignment.TopLeft;
             Controls.Add(new PictureBox { Image = Logo.Al(), SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(Ui.O(48), Ui.O(48)), Location = new Point(Ui.O(20), Ui.O(42)) });
-            Controls.Add(Ui.Yazi(Environment.MachineName, 14, true, t.Yazi, 80, 40, 360, 28)); Controls.Add(Ui.Yazi("IP: " + Program.IpListe() + "   Port: " + (Kayit.Al(@"\Durum", "Port") ?? "5900"), 9.5f, false, t.Soluk, 80, 68, 360, 22));
-            durum = Ui.Yazi("", 9.5f, true, t.Basari, 20, 100, 420, 24); Controls.Add(durum); Durum();
-            var p = new KartPanel(20, 132, 420, 148); p.Controls.Add(Ui.Yazi("Parolayı değiştir", 10.5f, true, t.Yazi, 16, 10, 300, 24)); var a = new Kutu(16, 42, 188, 36, true, "Yeni parola"); var b = new Kutu(216, 42, 188, 36, true, "Yeni parola (tekrar)"); p.Controls.Add(a); p.Controls.Add(b);
-            var kay = Ui.Buton("Parolayı Kaydet", 16, 94, 140, 36); p.Controls.Add(kay); Controls.Add(p);
-            var o = new KartPanel(20, 292, 420, 68); var si = new Anahtar { Acik = !"0".Equals(Kayit.Al("", "Simge") as string), Location = new Point(Ui.O(364), Ui.O(22)) };
-            o.Controls.Add(Ui.Yazi("Saatin yanında simge göster", 10, true, t.Yazi, 16, 10, 330, 22)); o.Controls.Add(Ui.Yazi("Bağlanan olunca haber verir.", 9, false, t.Soluk, 16, 32, 330, 20)); o.Controls.Add(si); Controls.Add(o);
-            var son = Ui.Buton("Programı Kaldır", 20, 378, 140, 36, false); Controls.Add(son); var kap = Ui.Buton("Kapat", 330, 378, 110, 36); Controls.Add(kap); kap.Click += (s, e) => Close();
-            kay.Click += (s, e) => { if (a.Text == "") { Mesaj.Hata("Yeni parolayı yaz."); return; } if (a.Text != b.Text) { Mesaj.Hata("Parolalar aynı değil."); return; } Kayit.ParolaKoy(a.Text); a.Text = b.Text = ""; Mesaj.Bilgi("Parola değişti."); };
-            si.Degisti += (s, e) => { Kayit.Koy("", "Simge", si.Acik ? "1" : "0"); if (si.Acik) Mesaj.Bilgi("Simge bir sonraki oturum açılışında görünür."); };
-            son.Click += (s, e) => { if (!Mesaj.Sor("VNC-SEL Server bu bilgisayardan kaldırılsın mı?")) return; Kurulum.Sok(); Mesaj.Bilgi("Kaldırıldı."); Close(); };
+            Controls.Add(Ui.Yazi(Environment.MachineName, 14, true, t.Yazi, 80, 40, 340, 28)); durum = Ui.Yazi("", 9.5f, true, t.Basari, 80, 68, 340, 22); Controls.Add(durum);
+            var p = new KartPanel(20, 108, 194, 150); p.Controls.Add(Ui.Yazi("IP adresi", 9.5f, false, t.Soluk, 16, 12, 162, 22)); ip = Ui.Yazi("", 11.5f, true, t.Yazi, 16, 38, 170, 102, u); p.Controls.Add(ip); Controls.Add(p);
+            var q = new KartPanel(226, 108, 194, 150); q.Controls.Add(Ui.Yazi("Bağlı olanlar", 9.5f, false, t.Soluk, 16, 12, 162, 22)); bagli = Ui.Yazi("", 11.5f, true, t.Yazi, 16, 38, 170, 102, u); q.Controls.Add(bagli); Controls.Add(q);
+            var son = Ui.Buton("Kaldır", 20, 274, 104, 38, false); Controls.Add(son); var key = Ui.Buton("Key'i değiştir", 134, 274, 156, 38, false); Controls.Add(key); key.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName, "--key") { UseShellExecute = true, Verb = "runas" }); } catch (System.ComponentModel.Win32Exception) { } }; var kap = Ui.Buton("Kapat", 300, 274, 120, 38); Controls.Add(kap); kap.Click += (s, e) => Close(); Yenile();
+            son.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName, "--kaldir") { UseShellExecute = true, Verb = "runas" }); } catch (System.ComponentModel.Win32Exception) { } }; // Windows yönetici onayı ister
             var m = UstMenu.Yap(this, "VNC-SEL Server", Kur); Controls.Add(m); MainMenuStrip = m; ResumeLayout();
         }
     }

@@ -16,7 +16,7 @@ namespace VncSel
     {
         const int JPEG = 0x44424A50; TcpClient tcp; Kanal k; Stream akis; volatile bool kapali; public bool Guvenli, TusKodu; public string Ad = "";
         public int W, H; public uint[] Resim; public readonly object Kilit = new object(); readonly Acici ac = new Acici();
-        readonly Queue<byte[]> kuyruk = new Queue<byte[]>(); public int Kalite = 1; // 0 hızlı, 1 otomatik, 2 kayıpsız
+        readonly Queue<byte[]> kuyruk = new Queue<byte[]>(); public System.Numerics.BigInteger Us; public int Kalite = 1; // 0 hızlı, 1 otomatik, 2 kayıpsız
         public Action<Rectangle> Cizildi = r => { }; public Action Boyutlandi = () => { }; public Action<int, int, int, int, byte[], byte[]> ImlecGeldi = (w, h, x, y, p, m) => { }; public Action<string> PanoGeldi = s => { };
         public long GelenBayt; public readonly Aktarim Dosya; public volatile bool DosyaVar; public Action DosyaHazir = () => { };
         public Istemci() { Dosya = new Aktarim(Yolla); }
@@ -34,21 +34,21 @@ namespace VncSel
             else
             {
                 int n = k.U8(); if (n == 0) throw new IOException(Neden()); var l = k.Oku(n);
-                foreach (var t in new[] { Kripto.GuvenlikTipi, (byte)2, (byte)1 }) if (Array.IndexOf(l, t) >= 0) { tip = t; break; }
+                foreach (var t in new[] { Ozel.Tip, Kripto.GuvenlikTipi, (byte)2, (byte)1 }) if (Array.IndexOf(l, t) >= 0) { tip = t; break; }
                 if (tip == 0) throw new IOException("Bu sunucunun parola türü desteklenmiyor"); Ham(new[] { (byte)tip });
             }
-            byte[] ana = null, bekle = null;
-            if (tip == Kripto.GuvenlikTipi)
+            byte[] ana = null, bekle = null; bool ozel = tip == Ozel.Tip; if (parola == null && tip != 1 && !ozel) throw new ParolaHatasi("Parola gerekli");
+            if (tip == Kripto.GuvenlikTipi || ozel)
             {
-                var bas = k.Oku(16 + 4 + 16 + 256); var tuz = new byte[16]; Array.Copy(bas, tuz, 16); int tur = bas[16] << 24 | bas[17] << 16 | bas[18] << 8 | bas[19]; if (tur < 10000 || tur > 2000000) throw new IOException("Geçersiz sunucu");
-                var A = new byte[256]; Array.Copy(bas, 36, A, 0, 256); var us = Kripto.GizliUs(); var z = Kripto.OrtakSir(A, us); var an = Kripto.ParolaAnahtari(parola, tuz, tur);
+                var bas = k.Oku(16 + 4 + 16 + 256); var tuz = new byte[16]; Array.Copy(bas, tuz, 16); int tur = bas[16] << 24 | bas[17] << 16 | bas[18] << 8 | bas[19]; if (!ozel && (tur < 10000 || tur > 2000000)) throw new IOException("Geçersiz sunucu");
+                var A = new byte[256]; Array.Copy(bas, 36, A, 0, 256); var us = Kripto.GizliUs(); var z = Kripto.OrtakSir(A, us); var an = ozel ? Ozel.Kimlik(A, Us) : Kripto.ParolaAnahtari(parola, tuz, tur);
                 var ist = Kripto.Birlestir(Kripto.Rastgele(16), Kripto.Acik(us)); Ham(Kripto.Birlestir(ist, Kripto.Hmac(an, Kripto.Metin("istemci"), z, bas, ist)));
                 ana = Kripto.Hmac(an, Kripto.Metin("oturum"), z, bas, ist); bekle = Kripto.Hmac(an, Kripto.Metin("sunucu"), z, bas, ist);
             }
             else if (tip == 2) Ham(Kripto.VncDes(parola, k.Oku(16)));
             else if (tip != 1) throw new IOException("Bu sunucunun parola türü desteklenmiyor");
-            if (tip != 1 || alt >= 8) if (k.S32() != 0) throw new ParolaHatasi("Parola yanlış");
-            if (tip == Kripto.GuvenlikTipi) { if (!Kripto.Esit(k.Oku(32), bekle)) throw new IOException("Sunucu doğrulanamadı"); akis = new SifreliAkis(tcp.GetStream(), ana, false); k = new Kanal(akis); Guvenli = true; }
+            if (tip != 1 || alt >= 8) if (k.S32() != 0) { if (ozel) throw new AnahtarHatasi(); throw new ParolaHatasi("Parola yanlış"); }
+            if (tip == Kripto.GuvenlikTipi || ozel) { if (!Kripto.Esit(k.Oku(32), bekle)) throw new IOException("Sunucu doğrulanamadı"); akis = new SifreliAkis(tcp.GetStream(), ana, false); k = new Kanal(akis); Guvenli = true; }
             Ham(new byte[] { 1 }); int w = k.U16(), h = k.U16(); k.Oku(16); int na = k.S32(); if (na < 0 || na > 65536) throw new IOException("Bozuk veri"); Ad = Encoding.UTF8.GetString(k.Oku(na)); Boyut(w, h); tcp.ReceiveTimeout = 0;
             try { tcp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true); } catch { }
             Ham(Kripto.Birlestir(new byte[] { 0, 0, 0, 0 }, new PikselBicimi().Paket()));

@@ -30,7 +30,7 @@ namespace VncSel
 
     class SunucuAyar
     {
-        public byte[] Tuz, Anahtar;
+        public byte[] Acik; // yalnızca açık anahtar; bununla bağlanılamaz
         public static Func<SunucuAyar> Oku;
     }
 
@@ -100,8 +100,14 @@ namespace VncSel
                 d.Son = DateTime.UtcNow; if (++d.N >= 8) { d.Yasak = DateTime.UtcNow.AddMinutes(5); d.N = 0; }
             }
         }
+        // Bağlananları çıkarır; Viewer kendisi yeniden bağlanmasın diye 5 dakika almaz
+        public void Kes()
+        {
+            Oturum[] l; lock (oturumlar) l = oturumlar.ToArray(); lock (denemeler) foreach (var o in l) denemeler[o.Ip] = new Deneme { Son = DateTime.UtcNow, Yasak = DateTime.UtcNow.AddMinutes(5) };
+            foreach (var o in l) o.Kapat();
+        }
         public string[] Bagli() { var l = new List<string>(); lock (oturumlar) foreach (var o in oturumlar) if (o.Hazir) l.Add(o.Ip); return l.ToArray(); }
-        public Func<IDisposable> Kimlik = () => null; public Func<string> AlimKlasoru, Masaustu; public Action<List<string>, string> PanoDosya = (l, k) => { }; int dosyaSira;
+        public Func<IDisposable> Kimlik = () => null; public Action Surukle = () => { }; public Func<string> AlimKlasoru, Masaustu; public Action<List<string>, string> PanoDosya = (l, k) => { }; int dosyaSira;
         public void DosyaBildir(string[] yollar)
         {
             int no = Interlocked.Increment(ref dosyaSira); if (Bagli().Length == 0) return;
@@ -128,20 +134,20 @@ namespace VncSel
             Gonder(Kripto.Metin("RFB 003.008\n"));
             var sv = Encoding.ASCII.GetString(k.Oku(12)); if (!sv.StartsWith("RFB 003.")) return;
             int alt; int.TryParse(sv.Substring(8, 3), out alt); if (alt < 7) return;
-            var ay = SunucuAyar.Oku(); if (ay == null || ay.Anahtar == null) return;
-            Gonder(new byte[] { 1, Kripto.GuvenlikTipi }); // yalnızca VNC-SEL Viewer bağlanabilir
-            if (k.U8() != Kripto.GuvenlikTipi) return; bool ok; byte[] ana, kanit;
+            var ay = SunucuAyar.Oku(); if (ay == null || ay.Acik == null) return;
+            Gonder(new byte[] { 1, Ozel.Tip }); // yalnızca özel Viewer bağlanabilir
+            if (k.U8() != Ozel.Tip) return; bool ok; byte[] ana, kanit;
             {
-                var us = Kripto.GizliUs(); var bas = new Yazici().Bayt(ay.Tuz).S32(Kripto.Tur).Bayt(Kripto.Rastgele(16)).Bayt(Kripto.Acik(us)).Al();
+                var us = Kripto.GizliUs(); var an = Ozel.Kimlik(ay.Acik, us); var bas = new Yazici().Bayt(new byte[16]).S32(0).Bayt(Kripto.Rastgele(16)).Bayt(Kripto.Acik(us)).Al();
                 Gonder(bas); var ist = k.Oku(16 + 256); var mac = k.Oku(32);
                 var acik = new byte[256]; Array.Copy(ist, 16, acik, 0, 256); var z = Kripto.OrtakSir(acik, us);
-                ok = Kripto.Esit(mac, Kripto.Hmac(ay.Anahtar, Kripto.Metin("istemci"), z, bas, ist));
-                kanit = Kripto.Hmac(ay.Anahtar, Kripto.Metin("sunucu"), z, bas, ist); ana = Kripto.Hmac(ay.Anahtar, Kripto.Metin("oturum"), z, bas, ist);
+                ok = Kripto.Esit(mac, Kripto.Hmac(an, Kripto.Metin("istemci"), z, bas, ist));
+                kanit = Kripto.Hmac(an, Kripto.Metin("sunucu"), z, bas, ist); ana = Kripto.Hmac(an, Kripto.Metin("oturum"), z, bas, ist);
             }
             sun.DenemeSonucu(Ip, ok);
             if (!ok)
             {
-                Thread.Sleep(700); var y = new Yazici().S32(1); if (alt >= 8) { var m = Kripto.Metin("Parola yanlis"); y.S32(m.Length).Bayt(m); }
+                Thread.Sleep(700); var y = new Yazici().S32(1); if (alt >= 8) { var m = Kripto.Metin("Ozel sifre farkli"); y.S32(m.Length).Bayt(m); }
                 Gonder(y.Al()); Thread.Sleep(200); return;
             }
             Gonder(new Yazici().S32(0).Al());
@@ -157,6 +163,7 @@ namespace VncSel
             Gonder(new Yazici().U16(ilanW).U16(ilanH).Bayt(bicim.Paket()).S32(ad.Length).Bayt(ad).Al());
             tcp.ReceiveTimeout = 0; try { tcp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true); } catch { }
             dosya = new Aktarim(Gonder) { Kimlik = sun.Kimlik }; dosya.TeklifGeldi = t => new Thread(() => DosyaAl(t)) { IsBackground = true }.Start();
+            dosya.SurukleGeldi = () => new Thread(() => { try { sun.Surukle(); } catch (Exception e) { Sunucu.Gunluk("Sürükleme: " + e.Message); } }) { IsBackground = true }.Start();
             girdi = sun.GirdiYap(); Hazir = true; sun.Degisti();
             var g = new Thread(() => { try { Gonderici(); } catch (Exception e) { if (!kapali) Sunucu.Gunluk("gönderim: " + e.Message); } finally { Kapat(); } }) { IsBackground = true }; g.Start();
             try { Okuyucu(); } finally { Hazir = false; Kapat(); girdi.Birak(); g.Join(5000); }

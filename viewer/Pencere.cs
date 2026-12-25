@@ -62,10 +62,22 @@ namespace VncSel
 
         void Yolla(Point p, int d) { var c = C; var a = Alan(); if (c == null || a.IsEmpty) return; int x = Math.Max(0, Math.Min(c.W - 1, (int)((long)(p.X - a.X) * c.W / a.Width))), y = Math.Max(0, Math.Min(c.H - 1, (int)((long)(p.Y - a.Y) * c.H / a.Height))); c.Fare(x, y, d); }
         static int D(MouseButtons b) { return b == MouseButtons.Left ? 1 : b == MouseButtons.Middle ? 2 : b == MouseButtons.Right ? 4 : 0; }
-        Point sonP; protected override void OnMouseMove(MouseEventArgs e) { FareOynadi(e.Location); if (e.Location == sonP) return; sonP = e.Location; Yolla(e.Location, dugme); }
-        public Action Tiklandi = () => { }; protected override void OnMouseDown(MouseEventArgs e) { Focus(); Tiklandi(); dugme |= D(e.Button); Yolla(e.Location, dugme); }
+        Point sonP; protected override void OnMouseMove(MouseEventArgs e) { FareOynadi(e.Location); if (e.Location == sonP) return; sonP = e.Location; Yolla(e.Location, dugme); if (dugme == 1 && !cekildi && !Rectangle.Inflate(ClientRectangle, 10, 10).Contains(e.Location)) { cekildi = true; Disari(); } }
+        public Action Tiklandi = () => { }; protected override void OnMouseDown(MouseEventArgs e) { Focus(); Tiklandi(); dugme |= D(e.Button); cekildi = false; Yolla(e.Location, dugme); }
+        // Dosya sürüklerken pencerenin dışına çıkıldı
+        public Action Disari = () => { }; bool cekildi; public void FareBirak() { if (dugme == 0) return; dugme = 0; Yolla(sonP, 0); }
         protected override void OnMouseUp(MouseEventArgs e) { dugme &= ~D(e.Button); Yolla(e.Location, dugme); }
         int teker; protected override void OnMouseWheel(MouseEventArgs e) { teker += e.Delta; while (Math.Abs(teker) >= 120) { int b = teker > 0 ? 8 : 16; teker -= Math.Sign(teker) * 120; Yolla(e.Location, dugme | b); Yolla(e.Location, dugme); } }
+
+        // ---- yönetici olarak açıkken sürükle-bırak ----
+        public static readonly bool Yonetici = YoneticiMi(); public Action<string[]> Birakildi;
+        static bool YoneticiMi() { try { using (var k = System.Security.Principal.WindowsIdentity.GetCurrent()) return Wv.Windows && new System.Security.Principal.WindowsPrincipal(k).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator); } catch { return false; } }
+        [DllImport("shell32.dll")] static extern void DragAcceptFiles(IntPtr h, bool a);
+        [DllImport("shell32.dll")] static extern void DragFinish(IntPtr d);
+        [DllImport("shell32.dll", EntryPoint = "DragQueryFileW", CharSet = CharSet.Unicode)] static extern uint DragQueryFile(IntPtr d, uint i, StringBuilder s, uint n);
+        [DllImport("user32.dll")] static extern bool ChangeWindowMessageFilterEx(IntPtr h, uint m, uint a, IntPtr p);
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); if (Birakildi == null || !Wv.Windows) return; try { foreach (uint m in new uint[] { 0x233, 0x4A, 0x49 }) ChangeWindowMessageFilterEx(Handle, m, 1, IntPtr.Zero); } catch { } DragAcceptFiles(Handle, true); }
+        void BirakAl(IntPtr d) { var l = new List<string>(); try { uint n = DragQueryFile(d, 0xFFFFFFFF, null, 0); for (uint i = 0; i < n; i++) { var s = new StringBuilder((int)DragQueryFile(d, i, null, 0) + 1); DragQueryFile(d, i, s, (uint)s.Capacity); l.Add(s.ToString()); } } finally { DragFinish(d); } if (Birakildi != null) Birakildi(l.ToArray()); }
 
         // ---- klavye ----
         public override bool PreProcessMessage(ref Message m) { return false; }
@@ -76,6 +88,7 @@ namespace VncSel
                 long l = m.LParam.ToInt64(); int vk = (int)m.WParam.ToInt64(), sc = (int)(l >> 16) & 0xFF; bool bas = m.Msg == 0x100 || m.Msg == 0x104;
                 if (vk == 0x2C && !bas) Tus(vk, 0x37, true, true); Tus(vk, sc, (l & (1 << 24)) != 0, bas); m.Result = IntPtr.Zero; return;
             }
+            if (m.Msg == 0x233) { BirakAl(m.WParam); m.Result = IntPtr.Zero; return; }
             if (m.Msg == 0x102 || m.Msg == 0x106) return; base.WndProc(ref m);
         }
         bool Basili(int kod) { return basili.ContainsKey(kod); }

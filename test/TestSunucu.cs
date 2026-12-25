@@ -8,8 +8,7 @@ unsafe class TestEkran:EkranKaynak{IntPtr m;Bitmap b;int n;static int sayac;bool
  public override void Dispose(){b.Dispose();Marshal.FreeHGlobal(m);}
  public class G:IGirdi{public void Fare(int x,int y,int d,int w,int h){if(d!=0){Interlocked.Increment(ref sayac);Console.WriteLine("fare "+x+","+y+" "+d);}}
   public void Tus(uint k,int c,bool b){Interlocked.Increment(ref sayac);Console.WriteLine("tus "+k.ToString("x")+" "+c.ToString("x")+" "+b);}public void Birak(){}}}
-class M{static void Main(string[] a){string p=a[0];var tuz=Kripto.Rastgele(16);var an=Kripto.ParolaAnahtari(p,tuz,Kripto.Tur);
- SunucuAyar.Oku=()=>new SunucuAyar{Tuz=tuz,Anahtar=an};EkranKaynak.Olustur=()=>new TestEkran();Sunucu.Gunluk=s=>Console.WriteLine("LOG "+s);
+class M{static void Main(string[] a){var acik=a[0]==""?Ozel.Kaynak("acik.bin"):Kripto.Acik(Ozel.AnahtarUs(a[0]));SunucuAyar.Oku=()=>new SunucuAyar{Acik=acik};EkranKaynak.Olustur=()=>new TestEkran();Sunucu.Gunluk=s=>Console.WriteLine("LOG "+s);
  var s0=new Sunucu{GirdiYap=()=>new TestEkran.G(),PanoYaz=t=>Console.WriteLine("PANO "+t),Kullanici=()=>"onsel",Kimligi=()=>"ABCDEF|AABBCCDDEEFF"};s0.Degisti=()=>Console.WriteLine("BAGLI "+string.Join(",",s0.Bagli()));string kk="/tmp/ds/";System.IO.Directory.CreateDirectory(kk+"masa");s0.Masaustu=()=>kk+"masa";s0.AlimKlasoru=()=>{var y=kk+Guid.NewGuid().ToString("N");System.IO.Directory.CreateDirectory(y);return y;};s0.PanoDosya=(l,k)=>Console.WriteLine("PANODOSYA "+string.Join(";",l));
  new Thread(()=>{for(;;){Thread.Sleep(300);if(System.IO.File.Exists("/tmp/ds/kopyala")){var y=System.IO.File.ReadAllLines("/tmp/ds/kopyala");System.IO.File.Delete("/tmp/ds/kopyala");s0.DosyaBildir(y);}}}){IsBackground=true}.Start();s0.Baslat(5900,5909);Console.WriteLine("kapi "+s0.Kapi);
  Thread.Sleep(8000);s0.PanoGonder("şğüİ pano");Thread.Sleep(-1);}}}

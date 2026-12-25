@@ -68,6 +68,10 @@ namespace VncSel
         }
         public static string Masaustu(uint sid) { return KullaniciIle(sid, k => { var g = new Guid("B4BFCC3A-DB2C-424C-B029-7FE99A87C641"); IntPtr p; if (SHGetKnownFolderPath(ref g, 0, k.Token, out p) != 0) throw new System.IO.IOException("Masaüstü bulunamadı"); var s = Marshal.PtrToStringUni(p); CoTaskMemFree(p); return s; }); }
 
+        [DllImport("user32.dll", EntryPoint = "FindWindowExW", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr a, IntPtr b, string sinif, string ad);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        // Gezgin'de dosya sürüklenirken bu sınıftan görünür bir pencere olur
+        public static bool DosyaSurukleniyor() { var h = IntPtr.Zero; while ((h = FindWindowEx(IntPtr.Zero, h, "SysDragImage", null)) != IntPtr.Zero) if (IsWindowVisible(h)) return true; return false; }
         public static string OturumKullanici(uint sid) { IntPtr p; int n; if (!WTSQuerySessionInformation(IntPtr.Zero, sid, 5, out p, out n)) return ""; var s = Marshal.PtrToStringUni(p); WTSFreeMemory(p); return s ?? ""; }
         // Aero kapalıyken (Windows 7 temel tema) saydam pencereler ancak CAPTUREBLT ile görünür
         [DllImport("dwmapi.dll")] static extern int DwmIsCompositionEnabled(out int v);
@@ -155,6 +159,7 @@ namespace VncSel
             if ((f & 8) != 0 && (d & 8) != 0) Yolla(F(0, 0, 120, 0x800)); if ((f & 16) != 0 && (d & 16) != 0) Yolla(F(0, 0, -120, 0x800));
             if ((f & 32) != 0 && (d & 32) != 0) Yolla(F(0, 0, -120, 0x1000)); if ((f & 64) != 0 && (d & 64) != 0) Yolla(F(0, 0, 120, 0x1000)); dugme = d;
         }
+        public void SolBirak() { Yolla(F(0, 0, 0, Wn.GetSystemMetrics(23) != 0 ? 0x10u : 4u)); }
         public void Birak()
         {
             foreach (var i in new System.Collections.Generic.List<Wn.INPUT>(basili.Values)) { var j = i; j.u.ki.dwFlags |= 2; Yolla(j); } basili.Clear();

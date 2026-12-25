@@ -39,23 +39,7 @@ namespace VncSel
         public static object Al(string alt, string ad) { try { using (var r = Kok()) using (var k = r.OpenSubKey(Ana + alt)) return k == null ? null : k.GetValue(ad); } catch { return null; } }
         public static void Koy(string alt, string ad, object v) { using (var r = Kok()) using (var k = r.CreateSubKey(Ana + alt)) { if (v == null) k.DeleteValue(ad, false); else k.SetValue(ad, v); } }
         public static void Sil() { using (var r = Kok()) r.DeleteSubKeyTree(Ana, false); }
-        // Parola bilgisi yalnızca SYSTEM ve yöneticiler tarafından okunabilir
-        public static void GizliHazirla()
-        {
-            var g = new RegistrySecurity(); g.SetAccessRuleProtection(true, false);
-            foreach (var t in new[] { WellKnownSidType.LocalSystemSid, WellKnownSidType.BuiltinAdministratorsSid }) g.AddAccessRule(new RegistryAccessRule(new SecurityIdentifier(t, null), RegistryRights.FullControl, InheritanceFlags.ContainerInherit, PropagationFlags.None, AccessControlType.Allow));
-            using (var r = Kok()) { using (var k = r.CreateSubKey(Ana)) { } using (var k = r.CreateSubKey(Ana + @"\Gizli", RegistryKeyPermissionCheck.ReadWriteSubTree, g)) k.SetAccessControl(g); }
-        }
-        public static SunucuAyar Oku()
-        {
-            var a = new SunucuAyar { Tuz = Al(@"\Gizli", "Tuz") as byte[], Anahtar = Al(@"\Gizli", "Anahtar") as byte[] };
-            return a;
-        }
-        public static void ParolaKoy(string p)
-        {
-            var t = Kripto.Rastgele(16); Koy(@"\Gizli", "Anahtar", Kripto.ParolaAnahtari(p, t, Kripto.Tur)); Koy(@"\Gizli", "Tuz", t);
-        }
-        public static bool ParolaDogru(string p) { var a = Oku(); return a.Anahtar != null && a.Tuz != null && Kripto.Esit(a.Anahtar, Kripto.ParolaAnahtari(p, a.Tuz, Kripto.Tur)); }
+        public static SunucuAyar Oku() { return new SunucuAyar { Acik = Al("", "Acik") as byte[] ?? Ozel.Kaynak("acik.bin") }; /* her bağlantıda okunur: key değişince hemen geçerli olur */ }
     }
 
     static class Gunluk
@@ -117,13 +101,25 @@ namespace VncSel
 
     static class Ajan
     {
+        const string KesOlay = @"Local\VNCSEL_Kes"; public static void Kes() { try { using (var e = EventWaitHandle.OpenExisting(KesOlay, EventWaitHandleRights.Modify)) e.Set(); } catch (Exception) { Mesaj.Hata("Bağlantı kesilemedi."); } }
         public static void Calis()
         {
             Ui.DpiAc(true); Sunucu.Gunluk = Gunluk.Yaz; AppDomain.CurrentDomain.UnhandledException += (o, e) => Gunluk.Yaz("HATA " + e.ExceptionObject);
             SunucuAyar.Oku = Kayit.Oku; EkranKaynak.Olustur = () => new GdiEkran(); uint ot = (uint)Process.GetCurrentProcess().SessionId;
             WinGirdi.Sas = () => { try { using (var e = EventWaitHandle.OpenExisting(@"Global\VNCSEL_SAS")) e.Set(); } catch { } };
-            var s = new Sunucu { GirdiYap = () => new WinGirdi(), Kullanici = () => Wn.OturumKullanici(ot), Kimligi = PcKimlik.Ver }; var p = new WinPano { MetinGeldi = s.PanoGonder, DosyaGeldi = s.DosyaBildir }; s.PanoYaz = p.MetinKoy; string sonAlim = null;
+            var s = new Sunucu { GirdiYap = () => new WinGirdi(), Kullanici = () => Wn.OturumKullanici(ot), Kimligi = PcKimlik.Ver }; string sonAlim = null, sonGelen = null, sonGiden = null; int gidenZaman = 0; var pk = new object();
             var alim = Path.Combine(Path.GetDirectoryName(Process.GetCurrentProcess().MainModule.FileName), "Aktarim");
+            // Aynı kopyalama iki yerden de (kullanıcı oturumu ve bu işlem) duyulabilir: bir kez gönderilir, Viewer'dan gelen geri yollanmaz
+            Func<string, bool> yeniMi = x => { lock (pk) { int z = Environment.TickCount; if (x == sonGelen || (x == sonGiden && z - gidenZaman < 2000)) return false; sonGiden = x; sonGelen = null; gidenZaman = z; return true; } };
+            Action<string, string> metinG = (x, k) => { if (!yeniMi("m" + x)) return; if (s.Bagli().Length > 0) Gunluk.Yaz("Pano: metin gönderildi (" + k + ")"); s.PanoGonder(x); };
+            Action<string[], string> dosyaG = (x, k) => { foreach (var y in x) if (y.StartsWith(alim + "\\", StringComparison.OrdinalIgnoreCase)) return; if (!yeniMi("d" + string.Join("\n", x))) return; if (s.Bagli().Length > 0) Gunluk.Yaz("Pano: " + x.Length + " dosya bildirildi (" + k + ")"); s.DosyaBildir(x); };
+            var p = new WinPano { MetinGeldi = x => metinG(x, "servis"), DosyaGeldi = x => dosyaG(x, "servis") }; PanoKopru.Dinle(x => metinG(x, "kullanıcı"), x => dosyaG(x, "kullanıcı"));
+            s.PanoYaz = x => { lock (pk) sonGelen = "m" + x; p.MetinKoy(x); };
+            s.Surukle = () =>
+            {   // sürüklemeyi iptal et, aynı dosyaları kopyala; gerisi dosya kopyalamayla aynı
+                if (!Wn.DosyaSurukleniyor()) return; var g = new WinGirdi(); g.Tus(0xFF1B, 0, true); g.Tus(0xFF1B, 0, false); Thread.Sleep(120); g.SolBirak(); Thread.Sleep(120); lock (pk) { sonGiden = null; sonGelen = null; }
+                g.Tus(0, 0x1D, true); g.Tus(0, 0x2E, true); g.Tus(0, 0x2E, false); g.Tus(0, 0x1D, false); g.Birak(); Gunluk.Yaz("Sürükleme: dosyalar dışarı alınıyor");
+            };
             s.Kimlik = () => Wn.KullaniciIle(ot, k => (IDisposable)k.Impersonate()); s.Masaustu = () => Wn.Masaustu(ot); s.PanoDosya = (l, k) => { sonAlim = k; p.DosyaKoy(l); };
             s.AlimKlasoru = () =>
             {   // yalnızca SYSTEM, yöneticiler ve oturumdaki kullanıcı okuyabilir
@@ -134,6 +130,8 @@ namespace VncSel
             }; p.Baslat(); Aktarim.Temizle(alim, null); int tur = 0;
             s.Degisti = () => { try { var b = string.Join(", ", s.Bagli()); Kayit.Koy(@"\Durum", "Bagli", b); } catch { } };
             for (int i = 0; ; i++) try { s.Baslat(Agda.Kapi, Agda.Kapi + 9); break; } catch (Exception e) { if (i > 20) { Gunluk.Yaz("Port açılamadı: " + e.Message); return; } Thread.Sleep(500); }
+            var kg = new EventWaitHandleSecurity(); kg.AddAccessRule(new EventWaitHandleAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), EventWaitHandleRights.FullControl, AccessControlType.Allow)); kg.AddAccessRule(new EventWaitHandleAccessRule(new SecurityIdentifier(WellKnownSidType.InteractiveSid, null), EventWaitHandleRights.Modify | EventWaitHandleRights.Synchronize, AccessControlType.Allow));
+            bool ky; var kes = new EventWaitHandle(false, EventResetMode.AutoReset, KesOlay, out ky, kg); new Thread(() => { for (;;) { kes.WaitOne(); s.Kes(); Gunluk.Yaz("Bağlantı bu bilgisayardan kesildi"); } }) { IsBackground = true }.Start();
             Kayit.Koy(@"\Durum", "Port", s.Kapi.ToString()); s.Degisti(); Gunluk.Yaz("Dinleniyor, port " + s.Kapi);
             for (;;) { Thread.Sleep(2000); if (++tur % 1800 == 0) Aktarim.Temizle(alim, sonAlim); try { using (Mutex.OpenExisting(@"Global\VNCSEL_Servis", MutexRights.Synchronize)) { } } catch (UnauthorizedAccessException) { } catch (WaitHandleCannotBeOpenedException) { return; } }
         }
@@ -141,7 +139,7 @@ namespace VncSel
 
     static class Kurulum
     {
-        public const string Exe = "VNC-SEL-Server.exe", StandartParola = "1", Kaldir = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\VNC-SEL", SasYol = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
+        public const string Exe = "VNC-SEL-Server.exe", Kaldir = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\VNC-SEL", SasYol = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
         public static string Klasor { get { return Path.Combine(Environment.GetEnvironmentVariable("ProgramW6432") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "VNC-SEL Server"); } }
         public static string Hedef { get { return Path.Combine(Klasor, Exe); } }
         static RegistryKey Lm() { return Uy.Lm(); }
@@ -201,11 +199,11 @@ namespace VncSel
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, EntryPoint = "DeleteFileW")] static extern bool DeleteFile(string f);
         public static void Kur()
         {
-            var ben = Process.GetCurrentProcess().MainModule.FileName; bool yeni = Kayit.Al(@"\Gizli", "Anahtar") == null; Durdur(); Directory.CreateDirectory(Klasor);
+            var ben = Process.GetCurrentProcess().MainModule.FileName; var kt = string.Equals(ben, Hedef, StringComparison.OrdinalIgnoreCase) ? null : Ozel.KOku(Path.GetDirectoryName(ben)); var kAcik = kt == null ? null : Kripto.Acik(Ozel.AnahtarUs(kt)); Durdur(); Directory.CreateDirectory(Klasor);
             if (!string.Equals(ben, Hedef, StringComparison.OrdinalIgnoreCase)) for (int i = 0; ; i++) try { File.Copy(ben, Hedef, true); break; } catch (IOException) { if (i > 10) throw; Thread.Sleep(500); }
             DeleteFile(Hedef + ":Zone.Identifier");
-            Kayit.GizliHazirla(); EskiSil(); Kayit.Koy(@"\Gizli", "Klasik", null); // 1.0'daki başka VNC izni kalktı
-            if (yeni) { Kayit.ParolaKoy(IlkParola()); Kayit.Koy("", "Simge", "1"); }
+            EskiSil(); using (var r = Lm()) r.DeleteSubKeyTree(@"SOFTWARE\VNC-SEL\Gizli", false); // parolalı sürümün üstüne kurulduysa
+            if (kAcik != null) Kayit.Koy("", "Acik", kAcik); /* k.txt yoksa güncellemede eski anahtar kalır */ Kayit.Koy("", "Simge", "1");
             using (var r = Lm())
             {
                 using (var k = r.CreateSubKey(SasYol)) { var v = k.GetValue("SoftwareSASGeneration"); int n = v is int ? (int)v : 0; if (n != 1 && n != 3) { Kayit.Koy("", "SasEski", n.ToString()); k.SetValue("SoftwareSASGeneration", n | 1, RegistryValueKind.DWord); } }
@@ -215,9 +213,6 @@ namespace VncSel
             using (var s = new ServiceController(VncServis.Ad)) { s.Start(); s.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(20)); }
             Gunluk.Yaz("Kuruldu, sürüm " + Surum.No);
         }
-        // Program yanında parola.txt varsa ilk parola oradan alınır
-        static string IlkParola() { try { var f = Path.Combine(Path.GetDirectoryName(Process.GetCurrentProcess().MainModule.FileName), "parola.txt"); if (File.Exists(f)) { var s = File.ReadAllText(f).Trim(); if (s.Length > 0) return s; } } catch { } return StandartParola; }
-
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, EntryPoint = "MoveFileExW")] static extern bool MoveFileEx(string a, string b, int f);
         public static void Sok()
         {

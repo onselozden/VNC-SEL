@@ -16,7 +16,7 @@ namespace VncSel
         public static void Baslat(Control ui)
         {
             Action<Action> U = a => { try { ui.BeginInvoke(a); } catch (InvalidOperationException) { } }; new Thread(() => Aktarim.Temizle(Kok, null)) { IsBackground = true }.Start(); if (!Wv.Windows) return;
-            ui.HandleCreated += (s, e) => { if (p != null) return; p = new WinPano { MetinGeldi = t => U(() => Yeni(t, null)), DosyaGeldi = d => U(() => Yeni(null, d)) }; p.Baslat(); };
+            Action ac = () => { if (p != null) return; p = new WinPano { MetinGeldi = t => U(() => Yeni(t, null)), DosyaGeldi = d => U(() => Yeni(null, d)) }; p.Baslat(); }; if (ui.IsHandleCreated) ac(); else ui.HandleCreated += (s, e) => ac();
         }
         public static void Yeni(string m, string[] d) { Metin = m; Dosyalar = d; Sira++; Degisti(); }
         public static void MetinKoy(string s) { Metin = s; Dosyalar = null; Sira++; if (p != null) p.MetinKoy(s); }
@@ -62,20 +62,18 @@ namespace VncSel
             using (var p = Ui.Yuvarlak(r, rad)) using (var f = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2), ust, alt, 90f)) g.FillPath(f, p);
             var c = RectangleF.Inflate(r, -0.5f, -0.5f); using (var p = Ui.Yuvarlak(c, rad)) using (var k = new Pen(Kenar)) g.DrawPath(k, p);
         }
-        static string ikonFont; static bool bakildi;
-        // Windows'un kendi ikon yazı tipi (11: Fluent, 10: MDL2)
-        public static string IkonFont { get { if (!bakildi) { bakildi = true; foreach (var a in new[] { "Segoe Fluent Icons", "Segoe MDL2 Assets" }) using (var f = new Font(a, 10)) if (f.Name == a) { ikonFont = a; break; } } return ikonFont; } }
         public static void Yazi(Graphics g, string s, string font, float px, FontStyle st, Color c, RectangleF r, StringAlignment ya = StringAlignment.Center)
         {
-            using (var f = new Font(font, px * Ui.S, st, GraphicsUnit.Pixel)) using (var b = new SolidBrush(c)) using (var o = new StringFormat(StringFormat.GenericTypographic) { Alignment = ya, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(s, f, b, r, o);
+            var po = g.PixelOffsetMode; g.PixelOffsetMode = PixelOffsetMode.None; r = new RectangleF((float)Math.Round(r.X), (float)Math.Round(r.Y), (float)Math.Round(r.Width), (float)Math.Round(r.Height));
+            using (var f = new Font(font, (float)Math.Round(px * Ui.S), st, GraphicsUnit.Pixel)) using (var b = new SolidBrush(c)) using (var o = new StringFormat(StringFormat.GenericTypographic) { Alignment = ya, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(s, f, b, r, o); g.PixelOffsetMode = po;
         }
     }
 
     // Pencerenin sağında, dışarıda duran kutular
     class Kutular : UstForm
     {
-        public const int CAD = 0, ORAN = 1, KALITE = 2, TASI = 3, KUCULT = 4, KAPAT = 5; const int N = 6; static readonly string[] Ad = { "Ctrl Alt Del", "Oran", "Kalite", "Taşı", "Küçült", "Kapat" }; static readonly string[] Ikon = { "\uE765", "\uE9A6", "\uE8B9", "\uE7C2", "\uE921", "\uE8BB" };
-        public Action<int> Basildi = i => { }; public Action<int, int> Tasindi = (x, y) => { }; int ust = -1, basili = -1, acik = -1; Point son; public static int En { get { return Ui.O(50); } } static int By { get { return Ui.O(46); } } static int Ara { get { return Ui.O(5); } }
+        public const int CAD = 0, ORAN = 1, KALITE = 2, TASI = 3, KUCULT = 4, KAPAT = 5; const int N = 6; static readonly string[] Ad = { "Ctrl+Alt+Del", "Oran", "Kalite", "Taşı", "Küçült", "Kapat" }; readonly ToolTip ipucu = new ToolTip { ShowAlways = true, InitialDelay = 350 };
+        public Action<int> Basildi = i => { }; public Action<int, int> Tasindi = (x, y) => { }; int ust = -1, basili = -1, acik = -1; Point son; public static int En { get { return Ui.O(42); } } static int By { get { return Ui.O(34); } } static int Ara { get { return Ui.O(4); } }
         public static int Boyu { get { return N * By + (N - 1) * Ara; } }
         public Kutular() { Size = new Size(En + 2 * Pay, Boyu + 2 * Pay); }
         public int Acik { set { acik = value; Tazele(); } }
@@ -84,7 +82,7 @@ namespace VncSel
         protected override void OnMouseMove(MouseEventArgs e)
         {
             if (basili == TASI) { var s = Cursor.Position; if (s != son) { int dx = s.X - son.X, dy = s.Y - son.Y; son = s; Tasindi(dx, dy); } return; }
-            int y = Bul(e.Location); if (y == ust) return; ust = y; Cursor = y == TASI ? Cursors.SizeAll : y < 0 ? Cursors.Default : Cursors.Hand; Tazele();
+            int y = Bul(e.Location); if (y == ust) return; ust = y; Cursor = y == TASI ? Cursors.SizeAll : y < 0 ? Cursors.Default : Cursors.Hand; ipucu.SetToolTip(this, y < 0 ? "" : Ad[y]); Tazele();
         }
         protected override void OnMouseLeave(EventArgs e) { ust = -1; Tazele(); }
         protected override void OnMouseDown(MouseEventArgs e) { if (e.Button != MouseButtons.Left) return; basili = Bul(e.Location); son = Cursor.Position; Capture = true; Tazele(); }
@@ -93,32 +91,42 @@ namespace VncSel
         {
             for (int i = 0; i < N; i++)
             {
-                RectangleF r = Yer(i); bool u = i == ust || i == acik, b = i == basili; Color a = Color.FromArgb(244, 34, 40, 52), z = Koyu, m = Beyaz, y = Soluk;
-                if (u || b) { bool k = i == KAPAT; a = k ? Color.FromArgb(226, 58, 58) : Color.FromArgb(38, 112, 255); z = k ? Color.FromArgb(200, 36, 36) : Mavi; if (b) a = z; m = y = Color.White; }
-                Zemin(g, r, 11 * Ui.S, a, z); if (i == CAD) { Tuslar(g, r, b); continue; } var ri = new RectangleF(r.X, r.Y + 6 * Ui.S, r.Width, 20 * Ui.S);
-                if (IkonFont != null) Yazi(g, Ikon[i], IkonFont, i >= KUCULT ? 12.5f : 16, FontStyle.Regular, m, ri); else { var st = g.Save(); g.TranslateTransform(ri.X + ri.Width / 2, ri.Y + ri.Height / 2); g.ScaleTransform(Ui.S * 0.66f, Ui.S * 0.66f); using (var k = new Pen(m, 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round }) using (var f = new SolidBrush(m)) Vektor(g, i, k, f); g.Restore(st); }
-                Yazi(g, Ad[i], "Segoe UI", 9.5f, FontStyle.Regular, y, new RectangleF(r.X, r.Y + 28 * Ui.S, r.Width, 13 * Ui.S));
+                RectangleF r = Yer(i); bool u = i == ust || i == acik, b = i == basili; Color a = Color.FromArgb(244, 34, 40, 52), z = Koyu, m = Beyaz;
+                if (u || b) { bool k = i == KAPAT; a = k ? Color.FromArgb(226, 58, 58) : Color.FromArgb(38, 112, 255); z = k ? Color.FromArgb(200, 36, 36) : Mavi; if (b) a = z; m = Color.White; }
+                Zemin(g, r, 8 * Ui.S, a, z); if (i == CAD) Tuslar(g, Yer(i), b); else Simge(g, i, Yer(i), m);
             }
         }
-        // Klavye tuşu görünümünde Ctrl, Alt, Del
-        static void Tuslar(Graphics g, RectangleF r, bool basik)
+        // Küçük boy için çizildi: bütün ölçüler tam piksele oturur, sonradan küçültme yok
+        static void Tuslar(Graphics g, Rectangle r, bool basik)
         {
-            float s = Ui.S, x = r.X + 4 * s, y = r.Y + 6 * s; Tus(g, "Ctrl", new RectangleF(x, y, 22.5f * s, 15 * s), basik); Tus(g, "Alt", new RectangleF(x + 24 * s, y, 18 * s, 15 * s), basik); Tus(g, "Del", new RectangleF(r.X + (r.Width - 23 * s) / 2, y + 17.5f * s, 23 * s, 15 * s), basik);
+            int h = Ui.O(13), a = Ui.O(2), w1 = Ui.O(20), w2 = Ui.O(16), x = r.X + (r.Width - w1 - w2 - a) / 2, y = r.Y + (r.Height - 2 * h - a) / 2 + (basik ? 1 : 0);
+            Tus(g, "Ctrl", new Rectangle(x, y, w1, h)); Tus(g, "Alt", new Rectangle(x + w1 + a, y, w2, h)); Tus(g, "Del", new Rectangle(x, y + h + a, w1 + a + w2, h));
         }
-        static void Tus(Graphics g, string y, RectangleF r, bool basik)
+        static void Tus(Graphics g, string y, Rectangle r)
         {
-            float s = Ui.S; using (var p = Ui.Yuvarlak(new RectangleF(r.X, r.Y + 1.5f * s, r.Width, r.Height), 3.5f * s)) using (var f = new SolidBrush(Color.FromArgb(255, 128, 138, 154))) g.FillPath(f, p); // tuşun yan yüzü
-            if (basik) r.Y += 1.5f * s; else r.Height -= 1 * s; using (var p = Ui.Yuvarlak(r, 3.5f * s)) using (var f = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2), Color.White, Color.FromArgb(214, 220, 230), 90f)) g.FillPath(f, p);
-            Yazi(g, y, "Segoe UI", 8.8f, FontStyle.Bold, Color.FromArgb(28, 34, 44), r);
+            int k = Math.Max(1, Ui.O(1)); using (var p = Ui.Yuvarlak(r, 3 * Ui.S)) using (var f = new SolidBrush(Color.FromArgb(142, 152, 168))) g.FillPath(f, p);
+            r.Height -= k; using (var p = Ui.Yuvarlak(r, 3 * Ui.S)) using (var f = new SolidBrush(Color.FromArgb(242, 245, 249))) g.FillPath(f, p);
+            Yazi(g, y, "Segoe UI", 9, FontStyle.Bold, Color.FromArgb(20, 24, 31), new RectangleF(r.X - 2, r.Y, r.Width + 4, r.Height));
         }
-        static void Vektor(Graphics g, int i, Pen k, Brush f)
-        {   // ikon yazı tipi yoksa
-            if (i == CAD) { using (var p = Ui.Yuvarlak(new RectangleF(-14, -9, 28, 18), 3)) g.DrawPath(k, p); for (int x = -9; x <= 9; x += 6) { g.FillEllipse(f, x - 1.3f, -5.3f, 2.6f, 2.6f); if (x < 9) g.FillEllipse(f, x + 1.7f, -1.1f, 2.6f, 2.6f); } g.DrawLine(k, -6, 5, 6, 5); }
-            else if (i == ORAN) foreach (int x in new[] { -1, 1 }) { g.DrawLine(k, 12 * x, -10 * x, 12 * x, -3 * x); g.DrawLine(k, 12 * x, -10 * x, 5 * x, -10 * x); g.DrawLine(k, 12 * x, -10 * x, 3 * x, -2 * x); }
-            else if (i == KALITE) { using (var p = Ui.Yuvarlak(new RectangleF(-13, -10, 26, 20), 3)) g.DrawPath(k, p); g.FillEllipse(f, 4, -6.5f, 4.5f, 4.5f); g.DrawLines(k, new[] { new PointF(-10, 7), new PointF(-4, -1), new PointF(2, 6), new PointF(5, 3), new PointF(9, 7) }); }
-            else if (i == TASI) foreach (var a in new[] { 0, 90, 180, 270 }) { var m = g.Save(); g.RotateTransform(a); g.DrawLine(k, 0, 0, 13, 0); g.DrawLine(k, 13, 0, 9, -4); g.DrawLine(k, 13, 0, 9, 4); g.Restore(m); }
-            else if (i == KUCULT) g.DrawLine(k, -9, 3, 9, 3);
-            else { g.DrawLine(k, -7, -7, 7, 7); g.DrawLine(k, 7, -7, -7, 7); }
+        static void Simge(Graphics g, int i, Rectangle r, Color renk)
+        {
+            int k = Math.Max(1, (int)Math.Round(1.5 * Ui.S)); float t = k % 2 == 0 ? 0 : 0.5f, x = r.X + r.Width / 2 + t, y = r.Y + r.Height / 2 + t; Func<int, int> O = Ui.O;
+            using (var p = new Pen(renk, k) { LineJoin = LineJoin.Miter }) using (var f = new SolidBrush(renk))
+            {
+                if (i == ORAN) foreach (int a in new[] { -1, 1 }) foreach (int b in new[] { -1, 1 }) g.DrawLines(p, new[] { new PointF(x + a * O(3), y + b * O(6)), new PointF(x + a * O(8), y + b * O(6)), new PointF(x + a * O(8), y + b * O(2)) });
+                else if (i == KALITE)
+                {
+                    using (var q = Ui.Yuvarlak(new RectangleF(x - O(8), y - O(6), 2 * O(8), 2 * O(6)), 2 * Ui.S)) g.DrawPath(p, q); g.FillEllipse(f, x + O(2), y - O(4), O(3), O(3));
+                    g.FillPolygon(f, new[] { new PointF(x - O(7), y + O(5)), new PointF(x - O(3), y - O(1)), new PointF(x + O(1), y + O(3)), new PointF(x + O(3), y + O(1)), new PointF(x + O(7), y + O(5)) });
+                }
+                else if (i == TASI)
+                {
+                    g.DrawLine(p, x - O(6), y, x + O(6), y); g.DrawLine(p, x, y - O(6), x, y + O(6)); float u = O(9), v = O(5), e = O(4);
+                    foreach (int a in new[] { -1, 1 }) { g.FillPolygon(f, new[] { new PointF(x + a * u, y), new PointF(x + a * v, y - e), new PointF(x + a * v, y + e) }); g.FillPolygon(f, new[] { new PointF(x, y + a * u), new PointF(x - e, y + a * v), new PointF(x + e, y + a * v) }); }
+                }
+                else if (i == KUCULT) g.DrawLine(p, x - O(6), y + O(3), x + O(6), y + O(3));
+                else { p.StartCap = p.EndCap = LineCap.Round; g.DrawLine(p, x - O(5), y - O(5), x + O(5), y + O(5)); g.DrawLine(p, x + O(5), y - O(5), x - O(5), y + O(5)); }
+            }
         }
     }
 
@@ -191,8 +199,36 @@ namespace VncSel
         }
     }
 
+    // Pencerenin dışını saran görünmez şerit: ince çizgiyi tam tutturmak gerekmeden kenardan boyutlandırılır
+    class TutmaSerit : Form
+    {
+        public static int En { get { return Ui.O(8); } } public Action Basla = () => { }, Bitti = () => { }; public Action<int, int, int> Cek = (k, x, y) => { }; int kenar; Point ilk;
+        public TutmaSerit() { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; BackColor = Color.Black; Opacity = 0.006; }
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80; return p; } }
+        public void Sar(Rectangle r) { int e = En; Bounds = Rectangle.Inflate(r, e, e); var b = new Region(new Rectangle(0, 0, r.Width + 2 * e, r.Height + 2 * e)); b.Exclude(new Rectangle(e, e, r.Width, r.Height)); var es = Region; Region = b; if (es != null) es.Dispose(); }
+        int Kenar(Point p) { int u = Ui.O(26); bool sol = p.X < u, sag = p.X >= Width - u, ust = p.Y < u, alt = p.Y >= Height - u; return ust && sol ? 4 : ust && sag ? 5 : alt && sol ? 7 : alt && sag ? 8 : p.X < En ? 1 : p.X >= Width - En ? 2 : p.Y < En ? 3 : 6; }
+        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button != MouseButtons.Left) return; kenar = Kenar(e.Location); ilk = Cursor.Position; Capture = true; Basla(); }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            if (kenar != 0) { var s = Cursor.Position; Cek(kenar, s.X - ilk.X, s.Y - ilk.Y); return; } int k = Kenar(e.Location);
+            Cursor = k < 3 ? Cursors.SizeWE : k == 3 || k == 6 ? Cursors.SizeNS : k == 4 || k == 8 ? Cursors.SizeNWSE : Cursors.SizeNESW;
+        }
+        void Son() { if (kenar == 0) return; kenar = 0; Bitti(); }
+        protected override void OnMouseUp(MouseEventArgs e) { Capture = false; Son(); }
+        protected override void OnMouseCaptureChanged(EventArgs e) { base.OnMouseCaptureChanged(e); if (!Capture) Son(); }
+    }
+
     class Oturum : Form
     {
+        readonly TutmaSerit serit = new TutmaSerit(); Rectangle cekIlk;
+        void SeritYer() { if (kapali || !serit.IsHandleCreated) return; bool g = !tam && WindowState == FormWindowState.Normal; if (g) serit.Sar(Bounds); if (serit.Visible != g) { if (g) serit.Show(this); else serit.Hide(); } }
+        void Cek(int k, int dx, int dy)
+        {
+            var b = cekIlk; var r = new RECT { L = b.Left, T = b.Top, R = b.Right, B = b.Bottom }; if (k == 1 || k == 4 || k == 7) r.L += dx; if (k == 2 || k == 5 || k == 8) r.R += dx; if (k >= 3 && k <= 5) r.T += dy; if (k >= 6) r.B += dy;
+            if (c != null && c.W > 0) OranKoru(ref r, k, c.W, c.H); Bounds = Rectangle.FromLTRB(r.L, r.T, r.R, r.B); Update();
+        }
+        void BoyutBitti() { boyutluyor = false; if (c != null && !tam && Size != ilkBoy) { ekran.Olcek = 0; oran = (Width - 2.0 * Cizgi) / c.W; Ayar.Yaz("Oran", ((int)Math.Round(oran * 100)).ToString()); } Yerlestir(); KutuYer(); }
         static int gorevNo; protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); GorevCubugu.Ayir(Handle, "Onsel.VNC-SEL.Baglanti." + Interlocked.Increment(ref gorevNo)); }
         protected override void OnFormClosed(FormClosedEventArgs e) { if (IsHandleCreated) GorevCubugu.Ayir(Handle, null); base.OnFormClosed(e); }
         const long Kendiliginden = 100L << 20; // bu boya kadar dosyalar sormadan gider/gelir
@@ -204,10 +240,14 @@ namespace VncSel
             bilgi = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White, BackColor = Color.FromArgb(20, 24, 31), Font = new Font("Segoe UI", 13f), Text = k.Baslik + "\nBağlanıyor..." };
             alan.Dock = DockStyle.Fill; alan.Controls.Add(ekran); Controls.Add(bilgi); Controls.Add(alan); bilgi.BringToFront();
             ekran.TamEkran = () => TamEkran(!tam); ekran.Yapistir = YapistirBasildi; ekran.FareOynadi = p => { if (tam) KutuGoster(p); };
-            ekran.AllowDrop = true; ekran.DragEnter += (s, e) => e.Effect = c != null && c.DosyaVar && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; ekran.DragDrop += (s, e) => { var y = e.Data.GetData(DataFormats.FileDrop) as string[]; if (y != null) Hazirla(y, 1); };
-            ekran.Tiklandi = () => { liste.Kapa(); sonAcik = -1; }; Deactivate += (s, e) => { if (!liste.Bounds.Contains(Cursor.Position)) liste.Kapa(); }; kutu.Basildi = Basildi; kutu.Tasindi = (x, y) => { if (!tam) Location = new Point(Left + x, Top + y); }; gost.Yerlestir = GostYer; LocationChanged += (s, e) => KutuYer(); SizeChanged += (s, e) => { KutuYer(); Yerlestir(); };
-            Shown += (s, e) => { KutuYer(); kutu.Show(this); new Thread(Dongu) { IsBackground = true }.Start(); }; FormClosing += (s, e) => { kapali = true; Pano.Degisti -= PanoYolla; if (c != null) c.Dispose(); };
-            Activated += (s, e) => { if (!bilgi.Visible) ekran.Focus(); PanoYolla(); }; Pano.Degisti += PanoYolla;
+            Action<string[]> birak = y => { if (c == null) return; if (!c.DosyaVar) { Not("Karşıdaki Server dosya almıyor, yenisini kur", 5000); return; } if (y != null && y.Length > 0) Hazirla(y, 1); };
+            ekran.Disari = () => { if (c == null || !c.DosyaVar || tam) return; cekBas = Environment.TickCount | 1; c.Dosya.SurukleIste(); };
+            if (EkranKutu.Yonetici) ekran.Birakildi = birak; // yönetici olarak açıldıysa Windows normal sürüklemeyi engeller
+            else { ekran.AllowDrop = true; ekran.DragEnter += (s, e) => e.Effect = c != null && !disariBirakiliyor && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; ekran.DragOver += (s, e) => e.Effect = c != null && !disariBirakiliyor && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; ekran.DragDrop += (s, e) => birak(e.Data.GetData(DataFormats.FileDrop) as string[]); }
+            ekran.Tiklandi = () => { liste.Kapa(); sonAcik = -1; }; Deactivate += (s, e) => { if (!liste.Bounds.Contains(Cursor.Position)) liste.Kapa(); }; kutu.Basildi = Basildi; kutu.Tasindi = (x, y) => { if (!tam) Location = new Point(Left + x, Top + y); }; gost.Yerlestir = GostYer; LocationChanged += (s, e) => { KutuYer(); SeritYer(); }; SizeChanged += (s, e) => { KutuYer(); Yerlestir(); SeritYer(); };
+            serit.Basla = () => { Activate(); cekIlk = Bounds; ilkBoy = Size; boyutluyor = true; }; serit.Cek = Cek; serit.Bitti = BoyutBitti;
+            Shown += (s, e) => { KutuYer(); serit.Sar(Bounds); serit.Show(this); kutu.Show(this); new Thread(Dongu) { IsBackground = true }.Start(); }; FormClosing += (s, e) => { kapali = true; panoSaat.Stop(); Pano.Degisti -= PanoYolla; if (c != null) c.Dispose(); };
+            Deactivate += (s, e) => etkin = false; panoSaat.Tick += (s, e) => PanoYolla(); panoSaat.Start(); Activated += (s, e) => { etkin = true; if (!bilgi.Visible) ekran.Focus(); PanoYolla(); }; Pano.Degisti += PanoYolla;
         }
         protected override CreateParams CreateParams { get { var p = base.CreateParams; p.Style |= 0x20000 | 0x80000; return p; } } // görev çubuğundan küçültülebilsin
 
@@ -239,7 +279,7 @@ namespace VncSel
                 var r = (RECT)System.Runtime.InteropServices.Marshal.PtrToStructure(m.LParam, typeof(RECT)); OranKoru(ref r, m.WParam.ToInt32(), c.W, c.H); System.Runtime.InteropServices.Marshal.StructureToPtr(r, m.LParam, false); m.Result = (IntPtr)1; return;
             }
             if (m.Msg == 0x231) { boyutluyor = true; ilkBoy = Size; } // boyutlandırma / taşıma başladı
-            base.WndProc(ref m); if (m.Msg == 0x232) { boyutluyor = false; if (c != null && !tam && Size != ilkBoy) { ekran.Olcek = 0; oran = (Width - 2.0 * Cizgi) / c.W; Ayar.Yaz("Oran", ((int)Math.Round(oran * 100)).ToString()); } Yerlestir(); KutuYer(); }
+            base.WndProc(ref m); if (m.Msg == 0x232) BoyutBitti();
         }
         bool boyutluyor; Size ilkBoy;
         void OranKoru(ref RECT r, int kenar, int rw, int rh)
@@ -276,14 +316,15 @@ namespace VncSel
         {
             if (ac == tam) return; ekran.HepsiniBirak(); if (ac) eskiYer = Bounds; tam = ac; Padding = new Padding(ac ? 0 : Cizgi); ekran.Yakala = ac; ekran.Olcek = 0; liste.Kapa();
             if (ac) { kutu.Hide(); Bounds = Screen.FromControl(this).Bounds; } else { Bounds = eskiYer; Boyutla(); if (!kutu.Visible) kutu.Show(this); }
-            Yerlestir(); KutuYer(); ekran.Focus();
+            Yerlestir(); KutuYer(); SeritYer(); ekran.Focus();
         }
 
         // ---- pano ve dosyalar ----
+        bool etkin; readonly System.Windows.Forms.Timer panoSaat = new System.Windows.Forms.Timer { Interval = 300 };
         int panoSira = -1, hazirNo; List<DosyaKaydi> bekleyen; bool yapistir; uint giden; bool gidenVar; Istemci gidenC; long gidenTop; int gidenSay; volatile int inen;
         void PanoYolla()
         {
-            if (kapali || c == null || Form.ActiveForm != this || panoSira == Pano.Sira) return; panoSira = Pano.Sira; if (Pano.Metin != null) { bekleyen = null; hazirNo++; c.Pano(Pano.Metin); } else if (Pano.Dosyalar != null && c.DosyaVar) Hazirla(Pano.Dosyalar, 0);
+            if (kapali || c == null || !etkin || panoSira == Pano.Sira) return; panoSira = Pano.Sira; if (Pano.Metin != null) { bekleyen = null; hazirNo++; c.Pano(Pano.Metin); } else if (Pano.Dosyalar != null && c.DosyaVar) Hazirla(Pano.Dosyalar, 0);
         }
         void Hazirla(string[] yollar, int hedef)
         {
@@ -312,11 +353,27 @@ namespace VncSel
             {
                 if (!gidenVar || id != giden || i != gidenC) return; gidenVar = false; bool y = yapistir; yapistir = false; if (!ok) { Not(s == "İptal edildi" ? s : "Gönderilemedi: " + s, 5000); return; }
                 if (s != "") Not(s, 5000); else if (gidenHedef == 1) Not("Karşının masaüstüne kondu", 3000); else if (gidenTop > 5 << 20 && !y) Not("Gönderildi, karşıda yapıştırabilirsin", 4000); else gost.Kapa();
-                if (y && Form.ActiveForm == this) { c.Tus(0x1D, 0xFFE3, true); c.Tus(0x2F, 0x76, true); c.Tus(0x2F, 0x76, false); c.Tus(0x1D, 0xFFE3, false); }
+                if (y && etkin) { c.Tus(0x1D, 0xFFE3, true); c.Tus(0x2F, 0x76, true); c.Tus(0x2F, 0x76, false); c.Tus(0x1D, 0xFFE3, false); }
             });
-            i.Dosya.TeklifGeldi = t => Ui_(() => { if (i != c || t.Sayi < 0) return; inen++; if (t.Toplam <= Kendiliginden) Indir(i, t); else gost.Goster(this, "Karşıda " + Ozet(t.Sayi, t.Toplam) + " kopyalandı", -1, "İndir", () => Indir(i, t), null, 20000); });
+            i.Dosya.TeklifGeldi = t => Ui_(() => { if (i != c || t.Sayi < 0) return; inen++; if (cekBas != 0 && Environment.TickCount - cekBas < 5000) { cekBas = 0; ekran.FareBirak(); Indir(i, t, true); return; } cekBas = 0; if (t.Toplam <= Kendiliginden) Indir(i, t); else gost.Goster(this, "Karşıda " + Ozet(t.Sayi, t.Toplam) + " kopyalandı", -1, "İndir", () => Indir(i, t), null, 20000); });
         }
-        void Indir(Istemci i, Teklif t)
+        int cekBas; bool disariBirakiliyor;
+        // Karşıdan sürüklenen dosyalar indi: fare hâlâ basılıysa bırakılan yere, bırakıldıysa masaüstüne
+        void DisariVer(List<string> ust)
+        {
+            if (MouseButtons == MouseButtons.Left)
+            {
+                gost.Kapa(); disariBirakiliyor = true; DragDropEffects s; try { ekran.Capture = false; s = ekran.DoDragDrop(new DataObject(DataFormats.FileDrop, ust.ToArray()), DragDropEffects.Copy); } finally { disariBirakiliyor = false; }
+                if (s != DragDropEffects.None) Not("Kopyalandı", 2500); return;
+            }
+            Not("Masaüstüne konuyor...", 0); new Thread(() =>
+            {
+                string h = null; try { var m = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory); foreach (var y in ust) { var ad = Path.GetFileName(y); bool k = Directory.Exists(y); var hd = Path.Combine(m, ad); for (int j = 2; File.Exists(hd) || Directory.Exists(hd); j++) hd = Path.Combine(m, k ? ad + " (" + j + ")" : Path.GetFileNameWithoutExtension(ad) + " (" + j + ")" + Path.GetExtension(ad)); Kopyala(y, hd, k); } } catch (Exception e) { h = e.Message; }
+                Ui_(() => Not(h == null ? "Masaüstüne kondu" : "Masaüstüne konamadı: " + h, h == null ? 3000 : 5000));
+            }) { IsBackground = true }.Start();
+        }
+        static void Kopyala(string a, string b, bool klasor) { if (!klasor) { File.Copy(a, b); return; } Directory.CreateDirectory(b); foreach (var f in Directory.GetFiles(a)) File.Copy(f, Path.Combine(b, Path.GetFileName(f))); foreach (var k in Directory.GetDirectories(a)) Kopyala(k, Path.Combine(b, Path.GetFileName(k)), true); }
+        void Indir(Istemci i, Teklif t, bool disari = false)
         {
             int no = ++inen; bool iptal = false; bool ciz = t.Toplam > 5 << 20; Action<long> goster = n => gost.Goster(this, "İndiriliyor: " + Ozet(t.Sayi, t.Toplam), (double)n / Math.Max(1, t.Toplam), null, null, () => iptal = true, 0); if (ciz) goster(0); else gost.Kapa();
             new Thread(() =>
@@ -324,7 +381,7 @@ namespace VncSel
                 try
                 {
                     Aktarim.Temizle(Pano.Kok, Pano.SonKok); var kok = Path.Combine(Pano.Kok, Guid.NewGuid().ToString("N")); Directory.CreateDirectory(kok); List<string> ust; int at, son = 0; i.Dosya.Indir(t, kok, () => null, n => { int z = Environment.TickCount; if (!ciz || z - son < 80) return; son = z; Ui_(() => { if (no == inen && !iptal) goster(n); }); }, () => kapali || iptal || no != inen, out ust, out at);
-                    Ui_(() => { if (no != inen || ust.Count == 0) return; Pano.SonKok = kok; Pano.DosyaKoy(ust); panoSira = Pano.Sira; if (at > 0) Not(at + " dosya alınamadı, diğerleri hazır", 5000); else if (ciz) Not("Hazır, istediğin yere yapıştırabilirsin", 4000); });
+                    Ui_(() => { if (no != inen || ust.Count == 0) return; Pano.SonKok = kok; if (disari) { DisariVer(ust); return; } Pano.DosyaKoy(ust); panoSira = Pano.Sira; if (at > 0) Not(at + " dosya alınamadı, diğerleri hazır", 5000); else Not("Hazır, istediğin yere yapıştırabilirsin", 3000); });
                 }
                 catch (OperationCanceledException) { if (iptal) Ui_(() => Not("İptal edildi", 2500)); }
                 catch (Exception e) { Ui_(() => Not("İndirilemedi: " + e.Message, 5000)); }
@@ -336,10 +393,11 @@ namespace VncSel
         void Yaz(string s) { Ui_(() => { bilgi.Text = pc.Baslik + "\n" + s; bilgi.Visible = true; bilgi.BringToFront(); }); }
         void Dongu()
         {
-            var denenecek = new List<string>(); if (!string.IsNullOrEmpty(pc.Parola)) denenecek.Add(pc.Parola); var st = Ayarlar.StandartParola; if (!denenecek.Contains(st)) denenecek.Add(st); bool baglandi = false, sakla = false; int kopma = 0, sira = 0;
+            var denenecek = new List<string>(); if (!string.IsNullOrEmpty(pc.Parola)) denenecek.Add(pc.Parola); var st = Ayarlar.StandartParola; if (st != "" && !denenecek.Contains(st)) denenecek.Add(st); if (denenecek.Count == 0) denenecek.Add(null); // parola bilinmiyor: sorulacak
+            bool baglandi = false, sakla = false; int kopma = 0, sira = 0, anahtar = 0; System.Numerics.BigInteger[] anahtarlar = null;
             while (!kapali)
             {
-                var i = new Istemci { Kalite = kalite };
+                var i = new Istemci { Kalite = kalite, Us = (anahtarlar = anahtarlar ?? OzelSifre.Hepsi)[anahtar] };
                 try
                 {
                     int port = pc.Port > 0 ? pc.Port : Kesif.PortSor(pc.Ip); i.Cizildi = r => Ui_(() => ekran.Kirlet(r)); i.Boyutlandi = () => Ui_(UzakBoyut); i.PanoGeldi = s => Ui_(() => { if (s == Pano.Metin || s == "") return; Pano.MetinKoy(s); panoSira = Pano.Sira; }); i.ImlecGeldi = (w, h, x, y, p, m) => Ui_(() => ekran.Imlec(w, h, x, y, p, m)); DosyaBagla(i);
@@ -348,6 +406,7 @@ namespace VncSel
                     var i2 = i; Ui_(() => { c = i2; ekran.C = i2; bilgi.Visible = false; UzakBoyut(); ekran.Focus(); panoSira = -1; PanoYolla(); Text = pc.Baslik + " (" + pc.Ip + ") - VNC-SEL" + (i2.Guvenli ? "" : " - şifresiz bağlantı"); });
                     i.Calis();
                 }
+                catch (AnahtarHatasi e) { i.Dispose(); if (++anahtar < anahtarlar.Length) continue; Yaz(e.Message); return; }
                 catch (ParolaHatasi)
                 {
                     if (++sira < denenecek.Count) { i.Dispose(); continue; }
