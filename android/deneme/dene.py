@@ -1,10 +1,10 @@
 import subprocess as sp,time,re,os,shutil
-O='/tmp/cikti/';g=open(O+'gunluk.txt','w',buffering=1)
-def sh(c,t=60):
+O='/tmp/cikti/'
+def sh(c,t=90):
     try:r=sp.run(c,shell=True,capture_output=True,timeout=t);return (r.stdout+r.stderr).decode('utf8','replace')
     except Exception as e:return str(e)
+g=open(O+'gunluk.txt','w',buffering=1);n=[0]
 def say(*a):print(*a,file=g);print(*a)
-n=[0]
 def foto(ad):n[0]+=1;sh(f'adb exec-out screencap -p > {O}{n[0]:02d}-{ad}.png')
 def bul(s):
     for _ in range(4):
@@ -14,31 +14,32 @@ def bul(s):
             if (a and s in a.group(1)) or (b and s==b.group(1)):v=list(map(int,k.groups()));return (v[0]+v[2])//2,(v[1]+v[3])//2
         time.sleep(1)
     say('BULUNAMADI',s)
-def bas(s,b=1.5,uzun=False):
+def bas(s,b=1.5):
     k=bul(s)
-    if k:sh(f'adb shell input {"swipe %d %d %d %d 800"%(k+k) if uzun else "tap %d %d"%k}');time.sleep(b)
+    if k:sh('adb shell input tap %d %d'%k);time.sleep(b)
 shutil.copy('android/deneme/masa.png','/tmp/masa.png');log=open(O+'sunucu.txt','w');os.environ['LANG']='C.UTF-8'
-p=sp.Popen(['mono','android/deneme/ts26.exe','kisadenemekey123'],stdout=log,stderr=log);time.sleep(4)
-say(sh('adb install -r '+O+'VNC-SEL-Viewer.apk',180));sh('adb logcat -c');sh('adb shell settings put secure immersive_mode_confirmations confirmed');sh('adb shell settings put secure show_ime_with_hard_keyboard 1')
 def isaret(s):log.write('--- '+s+'\n');log.flush()
-sh('adb shell settings put global hide_error_dialogs 1');time.sleep(75);sh('adb shell am start -n com.onsel.vncsel/.AnaActivity');time.sleep(9);foto('key-sor');sh('adb shell input text kisa');sh('adb shell input keyevent 66');time.sleep(2);foto('key-kisa');sh('adb shell input text denemekey123');foto('key-yazildi');sh('adb shell input keyevent 66');time.sleep(2);foto('key-kaydedildi');bas('Kapat');time.sleep(3);foto('liste')
-bas('Menü');foto('menu');bas('Hakkında');foto('hakkinda');bas('Kapat')
-bas('onsel',uzun=True);foto('pcmenu');bas('Favorilere ekle');foto('favori')
-foto('liste-30sn');isaret('baglan');bas('IP ile');sh('adb shell input text 10.0.2.2');sh('adb shell input keyevent 66');time.sleep(7);foto('dikey')
-sh('adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1');time.sleep(3);foto('yatay')
-s=re.findall(r'(\d+)x(\d+)',sh('adb shell wm size'))[-1];H,W=sorted(map(int,s))[0],sorted(map(int,s))[1]
-isaret('fare kaydir+tikla');sh(f'adb shell input swipe {W//3} {H//2} {W//3+300} {H//2+100} 300');sh(f'adb shell input tap {W//3} {H//2}');time.sleep(1)
-isaret('uzun = sag tik');sh(f'adb shell input swipe {W//3} {H//2} {W//3} {H//2} 900');time.sleep(1);foto('fare')
-isaret('cad');bas('Ctrl+Alt+Del')
-bas('Oran');foto('oran');bas('%200');foto('200');bas('Oran');bas('Sığdır')
-bas('Kalite');foto('kalite');bas('Kayıpsız',3);foto('kayipsiz')
-isaret('klavye');bas('Klavye',3);foto('klavye');sh('adb shell input text "Merhaba1"');isaret('ctrl+c');bas('Ctrl');foto('ctrl');sh('adb shell input text c');bas('Klavye',2);foto('klavye-kapali')
-isaret('dokunma');sh('adb shell cmd clipboard set-primary-clip "telefondan pano"');bas('Fare');foto('kontrol');bas('Dokunma: bast');sh(f'adb shell input tap {W//3} {H//2}');time.sleep(1);foto('dokunma')
-isaret('kopma');p.kill();time.sleep(3);foto('koptu');p=sp.Popen(['mono','android/deneme/ts26.exe','kisadenemekey123'],stdout=log,stderr=log);time.sleep(14);foto('geri-baglandi')
-isaret('arka plan');sh('adb shell input keyevent HOME');time.sleep(3);foto('ana-ekran');sh('adb shell am start -n com.onsel.vncsel/.AnaActivity --activity-reorder-to-front');time.sleep(2);foto('don')
-sh('adb shell settings put system user_rotation 0');sh('adb shell am force-stop com.onsel.vncsel');p.kill();time.sleep(1);p=sp.Popen(['mono','android/deneme/ts26.exe','baskabirkey456'],stdout=log,stderr=log);time.sleep(4)
-isaret('yanlis key');sh('adb shell cmd uimode night yes');sh('adb shell am start -n com.onsel.vncsel/.AnaActivity');time.sleep(7);foto('koyu-liste');bas('IP ile');sh('adb shell input text 10.0.2.2');sh('adb shell input keyevent 66');time.sleep(9);foto('key-farkli');bas('Vazgeç');bas('Menü');bas('değiştir',2);sh('adb shell input text baskabirkey456');sh('adb shell input keyevent 66');time.sleep(2);bas('Kapat');bas('10.0.2.2',9);foto('yeni-key-baglandi')
-k=bul('Ctrl+Alt+Del')
-sh('adb shell "input tap 400 900; input tap 400 900"')
-isaret('ip');sh('adb shell input keyevent BACK');time.sleep(1);sh('adb shell input keyevent BACK');time.sleep(1);foto('kapatsor');bas('Kapat');foto('liste-son');bas('IP ile');sh('adb shell input text 8.8.8.8');foto('ip');sh('adb shell input keyevent 66');time.sleep(1);foto('ip-dis')
+K='kisadenemekey123';p=sp.Popen(['mono','android/deneme/ts26.exe',K],stdout=log,stderr=log);time.sleep(4)
+say(sh('adb install -r '+O+'VNC-SEL-Viewer.apk',180));sh('adb logcat -c');sh('adb shell settings put secure immersive_mode_confirmations confirmed');sh('adb shell settings put global hide_error_dialogs 1')
+time.sleep(60);sh('adb shell am start -n com.onsel.vncsel/.AnaActivity');time.sleep(8);sh('adb shell input text '+K);sh('adb shell input keyevent 66');time.sleep(2);foto('key');bas('Kapat')
+bas('IP ile');sh('adb shell input text 10.0.2.2');sh('adb shell input keyevent 66');time.sleep(8)
+sh('adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1');time.sleep(3);foto('ekran')
+s=re.findall(r'(\d+)x(\d+)',sh('adb shell wm size'))[-1];H,W=sorted(map(int,s));X,Y=W//3,H//3
+def olay(ad,ls):
+    isaret(ad);t=['type= raw events','count= 1','speed= 1.0','start data >>'];
+    for l in ls:
+        if l[0]=='w':t.append('UserWait(%d)'%l[1])
+        else:t.append('DispatchPointer(0,0,%d,%d,%d,1.0,1.0,0,1.0,1.0,0,0)'%({'d':0,'u':1,'m':2}[l[0]],l[1],l[2]))
+    open('/tmp/m.txt','w').write('\n'.join(t)+'\n');sh('adb push /tmp/m.txt /data/local/tmp/m.txt');r=sh('adb shell monkey -p com.onsel.vncsel -f /data/local/tmp/m.txt 1');say(ad,r[-300:]);time.sleep(1.5)
+tik=[('d',X,Y),('w',50),('u',X,Y)]
+kay=lambda n,ms:sum([[('m',X+30*i,Y+15*i),('w',ms)] for i in range(1,n+1)],[])
+for mod in ('fare','dokunma'):
+    if mod=='dokunma':bas('Fare');bas('Dokunma: bast')
+    olay(mod+' tek tik',tik)
+    olay(mod+' cift tik',tik+[('w',110)]+tik)
+    olay(mod+' cift+surukle',tik+[('w',110),('d',X,Y),('w',60)]+kay(15,40)+[('u',X+450,Y+225)])
+    foto(mod+'-surukle')
+    olay(mod+' hizli cift+surukle',tik+[('w',90),('d',X,Y),('w',20)]+kay(5,15)+[('u',X+150,Y+75)])
+    olay(mod+' cift+basili tut',tik+[('w',110),('d',X,Y),('w',1200),('u',X,Y)])
+    olay(mod+' duz kaydir',[('d',X,Y),('w',20)]+kay(6,20)+[('u',X+180,Y+90)])
 say(sh('adb logcat -d -s AndroidRuntime:E'));say('BITTI');p.kill()

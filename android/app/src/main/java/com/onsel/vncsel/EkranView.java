@@ -37,19 +37,22 @@ class EkranView extends View {
     // ---- dokunma ----
     private float bx, by, sx, sy, uzak, ox, oy, teker, cifX, cifY; private long basla, sonDokun; private int enCok, dugme; private boolean oynadi, uzunOldu, surukle; private int iki; // 0 belirsiz, 1 yakınlaş, 2 kaydır
     private final Runnable uzun = () -> { uzunOldu = true; performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); if (dokunma) git(bx, by); tikla(4); };
+    // Çift dokunup sürükleme: Windows basışı ilk tıkla birleştirip çift tık saymasın diye tuşa, çift tık süresi (500 ms) geçince ilk noktada basılır
+    private static final int CIFT = 560; private boolean tut, birakildi; private long sonTik; private float tx, ty;
+    private final Runnable basTut = () -> { if (!tut) return; tut = false; Istemci i = ist; if (i != null) i.fare((int) tx, (int) ty, 1); dugme = 1; yolla(1); if (birakildi) { birakildi = false; dugme = 0; yolla(0); } };
     private void git(float x, float y) { konum((x - kx) / olcek, (y - ky) / olcek); }
     private void konum(float x, float y) { Bitmap b = resim; if (b == null) return; imX = Math.max(0, Math.min(b.getWidth() - 1, x)); imY = Math.max(0, Math.min(b.getHeight() - 1, y)); invalidate(); yolla(dugme); }
-    private void yolla(int d) { Istemci i = ist; if (i != null) i.fare((int) imX, (int) imY, d); }
+    private void yolla(int d) { if (tut) return; Istemci i = ist; if (i != null) i.fare((int) imX, (int) imY, d); }
     void tikla(int d) { yolla(d); yolla(0); }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         int a = e.getActionMasked(), say = e.getPointerCount();
         if (e.isFromSource(InputDevice.SOURCE_MOUSE) && fareyle(e)) return true;
         if (a == MotionEvent.ACTION_DOWN) {
-            basla = e.getEventTime(); bx = sx = e.getX(); by = sy = e.getY(); enCok = 1; oynadi = uzunOldu = surukle = false; iki = 0; teker = 0;
-            if (basla - sonDokun < 280 && Math.hypot(bx - cifX, by - cifY) < kay * 5) { surukle = true; if (!dokunma) { } else if (Math.hypot(bx - cifX, by - cifY) >= kay * 2) git(bx, by); dugme = 1; yolla(1); } else h.postDelayed(uzun, 480);
+            if (tut) { h.removeCallbacks(basTut); basTut.run(); } basla = e.getEventTime(); bx = sx = e.getX(); by = sy = e.getY(); enCok = 1; oynadi = uzunOldu = surukle = false; iki = 0; teker = 0;
+            if (basla - sonDokun < 320 && Math.hypot(bx - cifX, by - cifY) < kay * 5) { surukle = tut = true; birakildi = false; if (dokunma && Math.hypot(bx - cifX, by - cifY) >= kay * 2) git(bx, by); tx = imX; ty = imY; h.postAtTime(basTut, sonTik + CIFT); } else h.postDelayed(uzun, 480);
         } else if (a == MotionEvent.ACTION_POINTER_DOWN) {
-            h.removeCallbacks(uzun); enCok = Math.max(enCok, say); if (surukle) { surukle = false; dugme = 0; yolla(0); } if (say == 2) { uzak = aralik(e); ox = (e.getX(0) + e.getX(1)) / 2; oy = (e.getY(0) + e.getY(1)) / 2; }
+            h.removeCallbacks(uzun); enCok = Math.max(enCok, say); if (surukle) { surukle = false; h.removeCallbacks(basTut); if (tut) tut = false; else { dugme = 0; yolla(0); } } if (say == 2) { uzak = aralik(e); ox = (e.getX(0) + e.getX(1)) / 2; oy = (e.getY(0) + e.getY(1)) / 2; }
         } else if (a == MotionEvent.ACTION_MOVE) {
             if (uzunOldu) return true;
             if (say >= 2) {
@@ -66,8 +69,8 @@ class EkranView extends View {
             sx = e.getX(); sy = e.getY();
         } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
             h.removeCallbacks(uzun); boolean kisa = e.getEventTime() - basla < 300;
-            if (surukle) { dugme = 0; yolla(0); sonDokun = 0; }
-            else if (a == MotionEvent.ACTION_UP && !oynadi && !uzunOldu && enCok == 1) { if (dokunma) git(bx, by); tikla(1); sonDokun = e.getEventTime(); cifX = bx; cifY = by; }
+            if (surukle) { sonDokun = 0; if (!tut) { dugme = 0; yolla(0); } else if (oynadi) birakildi = true; else { h.removeCallbacks(basTut); tut = false; if (a == MotionEvent.ACTION_UP) tikla(1); } }
+            else if (a == MotionEvent.ACTION_UP && !oynadi && !uzunOldu && enCok == 1) { if (dokunma) git(bx, by); tikla(1); sonTik = SystemClock.uptimeMillis(); sonDokun = e.getEventTime(); cifX = bx; cifY = by; }
             else if (a == MotionEvent.ACTION_UP && !oynadi && enCok == 2 && kisa) { if (dokunma) git(ox, oy); tikla(4); performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); }
             surukle = false; performClick();
         }

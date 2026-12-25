@@ -89,11 +89,11 @@ public class EkranActivity extends Activity implements EkranView.Tuslar {
     private void yaz(String s) { h.post(() -> { durum.setText(s == null ? "" : s); durum.setVisibility(s == null ? View.GONE : View.VISIBLE); }); }
     private void baslat() { int n = ++nesil; Pc p = pc; new Thread(() -> dongu(n, p)).start(); }
     private void dongu(int n, Pc p) {
-        int key = 0; for (int deneme = 0; !bitti && n == nesil; deneme++) {
+        int key = 0, ret = 0; for (int deneme = 0; !bitti && n == nesil; deneme++) {
             Istemci i = new Istemci(olay); i.kalite = kalite; try {
                 yaz(ilkOldu ? "Yeniden bağlanıyor…" : p.baslik() + "\nBağlanıyor…"); BigInteger us = Ozel.us(key); int sor = p.port <= 0 || ilkOldu || deneme > 0 ? Kesif.portSor(p.ip) : 0, port = sor > 0 ? sor : p.port > 0 ? p.port : 5900; i.baglan(p.ip, port, us); if (bitti || n != nesil) { i.kapat(); return; }
-                ist = i; ev.ist = i; i.duraklat(!onde); ilkOldu = true; deneme = 0; yaz(null); h.post(() -> { p.son = System.currentTimeMillis(); p.port = port; Pc.kaydet(this); panoBak(); }); i.calis();
-            } catch (Istemci.AnahtarHatasi e) { if (bitti || n != nesil) return; if (key + 1 < Ozel.adet()) { key++; continue; } h.post(() -> hataGoster(e.getMessage())); return; }
+                ist = i; ev.ist = i; i.duraklat(!onde); ilkOldu = true; deneme = ret = 0; yaz(null); h.post(() -> { p.son = System.currentTimeMillis(); p.port = port; Pc.kaydet(this); panoBak(); }); i.calis();
+            } catch (Istemci.AnahtarHatasi e) { if (bitti || n != nesil) return; if (++ret < Ozel.adet()) { key = (key + 1) % Ozel.adet(); continue; } h.post(() -> hataGoster(e.getMessage())); return; }
             catch (IOException | RuntimeException e) { if (bitti || n != nesil) return; if (!ilkOldu && deneme == 0) continue; if (!ilkOldu) { String m = e.getMessage() == null ? "Bağlanılamadı" : e.getMessage(); h.post(() -> hataGoster(m)); return; } }
             finally { i.kapat(); if (ist == i) { ist = null; ev.ist = null; } }
             if (!bitti && n == nesil) { yaz("Bağlantı koptu\nYeniden bağlanıyor…"); Kesif.uyu(Math.min(5000, 700 + deneme * 700)); }

@@ -12,7 +12,7 @@ import android.widget.*;
 
 /** Tema ve ortak görünüm */
 class Ui {
-    static final String SURUM = "2.6";
+    static final String SURUM = "2.6.1";
     static boolean koyu; static int zemin, kart, yazi, soluk, vurgu, kenar, basari, hata;
     static SharedPreferences ayar(Context c) { return c.getSharedPreferences("ayar", 0); }
     static void tema(Context c) {
