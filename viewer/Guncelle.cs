@@ -96,10 +96,17 @@ namespace VncSel
         static string Gecici { get { return Path.Combine(Path.GetTempPath(), Kurulum.Klasoru + "-guncelle"); } }
         public static string Yeni; static string ozet; static bool suruyor; static Form form; static Control liste; static Func<int> bagli; static Action kapat; static Label yazi; static YuvarlakButon dugme;
         public static void Temizle() { new Thread(() => { Thread.Sleep(4000); try { if (Directory.Exists(Gecici)) Directory.Delete(Gecici, true); } catch (Exception) { } }) { IsBackground = true }.Start(); }
-        static WebClient Istemci() { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; var w = new WebClient(); w.Headers[HttpRequestHeader.UserAgent] = Kurulum.Klasoru + "/" + Surum.No; w.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore); return w; }
+        static WebClient Istemci() { try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)12288; } catch (Exception) { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } var w = new WebClient(); w.Headers[HttpRequestHeader.UserAgent] = Kurulum.Klasoru + "/" + Surum.No; w.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore); try { if (w.Proxy != null) w.Proxy.Credentials = CredentialCache.DefaultCredentials; } catch (Exception) { } return w; }
+        public static string Neden(Exception e)
+        {
+            var w = e as WebException; if (w == null) return e.Message; var h = w.Response as HttpWebResponse; if (h != null) return "GitHub yanıtı: " + (int)h.StatusCode;
+            switch (w.Status) { case WebExceptionStatus.NameResolutionFailure: return "İnternet yok ya da DNS adresi bulamıyor."; case WebExceptionStatus.TrustFailure: case WebExceptionStatus.SecureChannelFailure: return "Güvenli bağlantı kurulamadı. Bilgisayarın saatini ve antivirüsün HTTPS taramasını kontrol et."; case WebExceptionStatus.Timeout: return "Bağlantı zaman aşımına uğradı."; }
+            return "Bağlantı kurulamadı: " + (w.InnerException ?? w).Message;
+        }
+        static string SurumOku() { for (int i = 0; ; i++) try { using (var w = Istemci()) return w.DownloadString(Kok + "surum.txt?t=" + DateTime.UtcNow.Ticks); } catch (WebException) { if (i >= 2) throw; Thread.Sleep(1500); } }
         static bool Bak()
         {
-            string[] s; using (var w = Istemci()) s = w.DownloadString(Kok + "surum.txt?t=" + DateTime.UtcNow.Ticks).Split('\n'); var v = Kurulum.Coz(s[0]); var o = s.Length > 1 ? s[1].Trim().ToLowerInvariant() : "";
+            var s = SurumOku().Split('\n'); var v = Kurulum.Coz(s[0]); var o = s.Length > 1 ? s[1].Trim().ToLowerInvariant() : "";
             if (v == null || o.Length != 64) throw new IOException("Sürüm bilgisi okunamadı."); if (v.CompareTo(Kurulum.Coz(Surum.No)) <= 0) return false; ozet = o; Yeni = v.ToString(); return true;
         }
         static void Arayuzde(Action a) { try { form.BeginInvoke(a); } catch (InvalidOperationException) { } }
@@ -110,7 +117,7 @@ namespace VncSel
         }
         public static void ElleBak()
         {
-            if (suruyor) return; new Thread(() => { try { bool v = Bak(); Arayuzde(() => { if (v) { Cubuk(liste); Uygula(); } else Mesaj.Bilgi("En güncel sürümü kullanıyorsun: " + Surum.No); }); } catch (Exception e) { Arayuzde(() => Mesaj.Hata("Güncelleme bakılamadı:\n" + e.Message)); } }) { IsBackground = true }.Start();
+            if (suruyor) return; new Thread(() => { try { bool v = Bak(); Arayuzde(() => { if (v) { Cubuk(liste); Uygula(); } else Mesaj.Bilgi("Güncelleme yok. En yeni sürümü kullanıyorsun: " + Surum.No); }); } catch (Exception e) { Program.HataYaz(e); var n = Neden(e); Arayuzde(() => Mesaj.Hata("Güncellemeye bakılamadı.\n\n" + n)); } }) { IsBackground = true }.Start();
         }
         // Listenin altına güncelleme çubuğunu koyar; pencere yeniden kurulunca da çağrılır
         public static void Cubuk(Control l)
@@ -123,10 +130,10 @@ namespace VncSel
         static void Yaz(string s) { if (yazi != null && !yazi.IsDisposed) yazi.Text = s; }
         static void Uygula()
         {
-            if (suruyor || Yeni == null) return; if (!Mesaj.Sor((bagli() > 0 ? "Açık bağlantılar kapanacak.\n\n" : "") + Kurulum.Ad + " " + Yeni + " sürümüne güncellensin mi?")) return;
+            if (suruyor || Yeni == null) return; if (bagli() > 0 && !Mesaj.Sor("Açık bağlantılar kapanacak. Güncellensin mi?")) return;
             suruyor = true; dugme.Enabled = false; Yaz("İndiriliyor..."); var w = Istemci(); int son = -1;
             w.DownloadProgressChanged += (s, e) => { int y = e.ProgressPercentage; if (y != son) { son = y; Arayuzde(() => { if (suruyor) Yaz("İndiriliyor... %" + y); }); } };
-            w.DownloadDataCompleted += (s, e) => Arayuzde(() => { w.Dispose(); try { if (e.Error != null) throw e.Error; Yaz("Kuruluyor..."); var x = Hazirla(e.Result); Process.Start(new ProcessStartInfo(x, "--guncelle") { UseShellExecute = false }); kapat(); } catch (Exception h) { Program.HataYaz(h); suruyor = false; dugme.Enabled = true; Yaz("Yeni sürüm var: " + Yeni); ThreadPool.QueueUserWorkItem(q => { try { Bak(); } catch (Exception) { } }); Mesaj.Hata("Güncellenemedi, biraz sonra yeniden dene:\n" + h.Message); } });
+            w.DownloadDataCompleted += (s, e) => Arayuzde(() => { w.Dispose(); try { if (e.Error != null) throw e.Error; Yaz("Kuruluyor..."); var x = Hazirla(e.Result); Process.Start(new ProcessStartInfo(x, "--guncelle") { UseShellExecute = false }); kapat(); } catch (Exception h) { Program.HataYaz(h); suruyor = false; dugme.Enabled = true; Yaz("Yeni sürüm var: " + Yeni); ThreadPool.QueueUserWorkItem(q => { try { Bak(); } catch (Exception) { } }); Mesaj.Hata("Güncellenemedi, biraz sonra yeniden dene:\n" + Neden(h)); } });
             w.DownloadDataAsync(new Uri(Kok + Zip + "?s=" + ozet.Substring(0, 12)));
         }
         // Özeti tutmayan ya da daha yeni olmayan dosya çalıştırılmaz

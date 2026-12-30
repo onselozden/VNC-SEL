@@ -95,7 +95,7 @@ namespace VncSel
         void Arayuzde(Action a) { try { BeginInvoke(a); } catch (InvalidOperationException) { } }
         void Ara(bool elle)
         {
-            if (Guncelleme.Suruyor) return; new Thread(() => { try { bool v = Guncelleme.Bak(); Arayuzde(() => { if (v) { if (gYazi == null) Kur(); } else if (elle) Mesaj.Bilgi("En güncel sürümü kullanıyorsun: " + Surum.No); }); } catch (Exception x) { if (elle) Arayuzde(() => Mesaj.Hata("Güncelleme bakılamadı:\n" + x.Message)); } }) { IsBackground = true }.Start();
+            if (Guncelleme.Suruyor) return; new Thread(() => { try { bool v = Guncelleme.Bak(); Arayuzde(() => { if (v) { if (gYazi == null) Kur(); } else if (elle) Mesaj.Bilgi("Güncelleme yok. En yeni sürümü kullanıyorsun: " + Surum.No); }); } catch (Exception x) { Gunluk.Yaz("Güncelleme: " + x); if (elle) { var n = Guncelleme.Neden(x); Arayuzde(() => Mesaj.Hata("Güncellemeye bakılamadı.\n\n" + n)); } } }) { IsBackground = true }.Start();
         }
         void Cubuk()
         {

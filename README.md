@@ -45,6 +45,7 @@ Aynı ağdaki Windows bilgisayarları uzaktan yönetmek için iki parçalı prog
 - Windows 10 / 11, ek kurulum gerekmez (.NET Framework 4.5+)
 
 ## Sürümler
+- **2.9** Güncelleme bağlantısı yeniden dener, sorun olursa nedenini yazar
 - **2.8** Server ve Viewer: Kur / Güncelle / Kaldır penceresi, yeni sürümü kendisi bulur ve tek düğmeyle günceller (Windows 7 Server elle güncellenir). Viewer: bağlantılar görev çubuğunda tek simge altında toplanır, logodaki imleç turuncu. Android 2.6'da kaldı
 - **2.6** Standart parola kaldırıldı; Android Viewer key düzenine geçti
 - **2.5** Karşıdan buraya kopyalama ve sürükleme

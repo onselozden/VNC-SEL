@@ -46,10 +46,17 @@ namespace VncSel
     {
         const string Kok = "https://onselozden.github.io/indir/vnc-sel/", Zip = "VNC-SEL.zip"; // surum.txt: 1. satır sürüm, 2. satır zip'in SHA-256'sı
         public static string Yeni; static string ozet; public static bool Suruyor;
-        static WebClient Istemci() { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; var w = new WebClient(); w.Headers[HttpRequestHeader.UserAgent] = "VNC-SEL Server/" + Surum.No; w.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore); return w; }
+        static WebClient Istemci() { try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)12288; } catch (Exception) { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } var w = new WebClient(); w.Headers[HttpRequestHeader.UserAgent] = "VNC-SEL Server/" + Surum.No; w.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore); try { if (w.Proxy != null) w.Proxy.Credentials = CredentialCache.DefaultCredentials; } catch (Exception) { } return w; }
+        public static string Neden(Exception e)
+        {
+            var w = e as WebException; if (w == null) return e.Message; var h = w.Response as HttpWebResponse; if (h != null) return "GitHub yanıtı: " + (int)h.StatusCode;
+            switch (w.Status) { case WebExceptionStatus.NameResolutionFailure: return "İnternet yok ya da DNS adresi bulamıyor."; case WebExceptionStatus.TrustFailure: case WebExceptionStatus.SecureChannelFailure: return "Güvenli bağlantı kurulamadı. Bilgisayarın saatini ve antivirüsün HTTPS taramasını kontrol et."; case WebExceptionStatus.Timeout: return "Bağlantı zaman aşımına uğradı."; }
+            return "Bağlantı kurulamadı: " + (w.InnerException ?? w).Message;
+        }
+        static string SurumOku() { for (int i = 0; ; i++) try { using (var w = Istemci()) return w.DownloadString(Kok + "surum.txt?t=" + DateTime.UtcNow.Ticks); } catch (WebException) { if (i >= 2) throw; Thread.Sleep(1500); } }
         public static bool Bak()
         {
-            string[] s; using (var w = Istemci()) s = w.DownloadString(Kok + "surum.txt?t=" + DateTime.UtcNow.Ticks).Split('\n'); var v = SurumBak.Coz(s[0]); var o = s.Length > 1 ? s[1].Trim().ToLowerInvariant() : "";
+            var s = SurumOku().Split('\n'); var v = SurumBak.Coz(s[0]); var o = s.Length > 1 ? s[1].Trim().ToLowerInvariant() : "";
             if (v == null || o.Length != 64) throw new IOException("Sürüm bilgisi okunamadı."); if (v.CompareTo(SurumBak.Coz(Surum.No)) <= 0) return false; ozet = o; Yeni = v.ToString(); return true;
         }
         // Ayrı iş parçacığında indirir. bitti(null): kurulum başladı ya da yönetici onayı verilmedi, bitti(yazı): hata
@@ -62,7 +69,7 @@ namespace VncSel
                     byte[] b; using (var w = Istemci()) b = w.DownloadData(Kok + Zip + "?s=" + ozet.Substring(0, 12)); yaz("Kuruluyor..."); var x = Hazirla(b);
                     try { using (var p = Process.Start(new ProcessStartInfo(x, "--guncelle") { UseShellExecute = true, Verb = "runas" })) p.WaitForExit(); } catch (System.ComponentModel.Win32Exception) { }
                 }
-                catch (Exception e) { hata = e.Message; try { Bak(); } catch (Exception) { } }
+                catch (Exception e) { hata = Neden(e); try { Bak(); } catch (Exception) { } }
                 Suruyor = false; bitti(hata);
             }) { IsBackground = true }.Start();
         }

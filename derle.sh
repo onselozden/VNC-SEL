@@ -12,8 +12,8 @@ cat > /tmp/$n.rc <<X
 1 ICON "assets/$n/logo.ico"
 1 24 "assets/$n.manifest"
 1 VERSIONINFO
-FILEVERSION 2,8,0,0
-PRODUCTVERSION 2,8,0,0
+FILEVERSION 2,9,0,0
+PRODUCTVERSION 2,9,0,0
 BEGIN
 BLOCK "StringFileInfo"
 BEGIN
@@ -21,7 +21,7 @@ BLOCK "041F04E6"
 BEGIN
 VALUE "CompanyName", "Onsel Ozden"
 VALUE "FileDescription", "VNC-SEL $n"
-VALUE "FileVersion", "2.8"
+VALUE "FileVersion", "2.9"
 VALUE "ProductName", "VNC-SEL"
 VALUE "OriginalFilename", "VNC-SEL-$n.exe"
 END
