@@ -85,7 +85,7 @@ namespace VncSel
         {
             if (Wv.Windows && (m.Msg == 0x100 || m.Msg == 0x101 || m.Msg == 0x104 || m.Msg == 0x105))
             {
-                long l = m.LParam.ToInt64(); int vk = (int)m.WParam.ToInt64(), sc = (int)(l >> 16) & 0xFF; bool bas = m.Msg == 0x100 || m.Msg == 0x104;
+                long l = m.LParam.ToInt64(); int vk = (int)m.WParam.ToInt64(), sc = (int)(l >> 16) & 0xFF; bool bas = m.Msg == 0x100 || m.Msg == 0x104; if ((int)YerelTus.GetMessageExtraInfo().ToInt64() == YerelTus.Isaret) { m.Result = IntPtr.Zero; return; } if (sc == 0 && vk != 0xE7) { Sira.Ekle(vk, bas); m.Result = IntPtr.Zero; return; }
                 if (vk == 0x2C && !bas) Tus(vk, 0x37, true, true); Tus(vk, sc, (l & (1 << 24)) != 0, bas); m.Result = IntPtr.Zero; return;
             }
             if (m.Msg == 0x233) { BirakAl(m.WParam); m.Result = IntPtr.Zero; return; }
@@ -113,13 +113,26 @@ namespace VncSel
             var s = new StringBuilder(8); int n = Wv.ToUnicode((uint)vk, (uint)sc, st, s, 8, 4); if (n < 0) return 0; if (n == 0 || s.Length == 0) return 0; uint c = s[0]; if (c < 32 && ctrl) return 0; return c < 0x100 ? c : 0x01000000 | c;
         }
         [StructLayout(LayoutKind.Sequential)] struct KB { public int vk, sc, f, t; public IntPtr e; }
+        readonly Dictionary<int, int> yerel = new Dictionary<int, int>(); TusSirasi sira; TusSirasi Sira { get { return sira ?? (sira = new TusSirasi((vk, bas) => Tus(vk, YerelTus.Kod(vk), YerelTus.Uzun(vk), bas))); } }
         IntPtr KancaIs(int n, IntPtr w, IntPtr l)
         {
-            if (n == 0 && Yakala && Focused) { var b = (KB)Marshal.PtrToStructure(l, typeof(KB)); int m = w.ToInt32(); if (b.sc == 0x21D) return (IntPtr)1; if ((b.f & 0x10) == 0 || b.sc != 0) { Tus(b.vk, b.sc & 0xFF, (b.f & 1) != 0, m == 0x100 || m == 0x104); return (IntPtr)1; } }
+            if (n == 0 && Yakala && Focused)
+            {
+                var b = (KB)Marshal.PtrToStructure(l, typeof(KB)); int m = w.ToInt32(); bool bas = m == 0x100 || m == 0x104; if (b.sc == 0x21D) return (IntPtr)1; if ((int)b.e.ToInt64() == YerelTus.Isaret) return IntPtr.Zero;
+                if ((b.f & 0x10) != 0 && b.sc == 0 && b.vk != 0xE7) { Sira.Ekle(b.vk, bas); return (IntPtr)1; }
+                int y; if (!bas) { if (yerel.TryGetValue(b.vk, out y)) { yerel.Remove(b.vk); return (IntPtr)(y - 1); } }
+                else
+                {
+                    if (yerel.TryGetValue(b.vk, out y)) return (IntPtr)(y - 1); // basılı tutuluyor
+                    bool ct = Basili(0x1D) || Basili(0x9D), al = Basili(0x38), sh = Basili(0x2A) || Basili(0x36);
+                    if (!Basili(0xB8) && (y = YerelTus.Bak(b.vk, ct, al, sh, Basili(0xDB) || Basili(0xDC))) != 0) { yerel[b.vk] = y; int vk = b.vk; if (y == 2) BeginInvoke((Action)(() => YerelTus.Birlikte(vk, ct, al, sh))); return (IntPtr)(y - 1); }
+                }
+                if ((b.f & 0x10) == 0 || b.sc != 0) { Tus(b.vk, b.sc & 0xFF, (b.f & 1) != 0, bas); return (IntPtr)1; }
+            }
             return Wv.CallNextHookEx(kancaH, n, w, l);
         }
         protected override void OnGotFocus(EventArgs e) { if (Wv.Windows && kancaH == IntPtr.Zero) { kanca = KancaIs; kancaH = Wv.SetWindowsHookEx(13, kanca, Wv.GetModuleHandle(null), 0); } base.OnGotFocus(e); }
-        protected override void OnLostFocus(EventArgs e) { KancaKapat(); HepsiniBirak(); base.OnLostFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { KancaKapat(); yerel.Clear(); if (sira != null) sira.Sil(); HepsiniBirak(); base.OnLostFocus(e); }
         void KancaKapat() { if (kancaH != IntPtr.Zero) { Wv.UnhookWindowsHookEx(kancaH); kancaH = IntPtr.Zero; } }
         protected override void Dispose(bool d) { KancaKapat(); if (d) ImlecSil(); base.Dispose(d); }
 
