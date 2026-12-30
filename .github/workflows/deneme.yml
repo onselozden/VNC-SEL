@@ -11,8 +11,11 @@ jobs:
       - uses: actions/checkout@v4
       - shell: pwsh
         run: |
-          Invoke-WebRequest https://onselozden.github.io/indir/vnc-sel/VNC-SEL.zip -OutFile v.zip; Expand-Archive v.zip v
-          Invoke-WebRequest https://onselozden.github.io/indir/rdp-sel/RDP-SEL.zip -OutFile r.zip; Expand-Archive r.zip r
           & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /out:D.exe deneme.cs
-          ./D.exe v\VNC-SEL-Viewer.exe VncSel; ./D.exe v\VNC-SEL-Server.exe VncSel; ./D.exe r\RDP-SEL.exe RdpSel
+          $g='https://github.com/onselozden'; $s='https://onselozden.github.io/indir'
+          $l=@(@("$s/vnc-sel",'VNC-SEL','VncSel.'),@("$s/rdp-sel",'RDP-SEL','RdpSel.'),@("$s/multibootsel",'MultibootSel',''),@("$g/FS-Kurulum/releases/latest/download",'FS2',''),@("$g/Surucu-Kurulum/releases/latest/download",'Surucu-Kurulum',''),@("$g/Windows-ISO-Indir/releases/latest/download",'Windows-ISO-Indir',''),@("$g/Office-Kurulum/releases/latest/download",'Office-Kurulum',''),@("$g/Klasor-Tasi/releases/latest/download",'KlasorTasi',''))
+          foreach($x in $l){ Invoke-WebRequest "$($x[0])/$($x[1]).zip" -OutFile a.zip; Invoke-WebRequest "$($x[0])/surum.txt" -OutFile s.txt; $o=(Get-Content s.txt)
+            Remove-Item a -Recurse -Force -ErrorAction SilentlyContinue; Expand-Archive a.zip a; "== $($x[1]) $($o[0]) ozet dogru: $($o[1] -eq (Get-FileHash a.zip).Hash.ToLower())"
+            foreach($e in Get-ChildItem a\*.exe -Exclude *Win7*){ ./D.exe $e.FullName "$($x[2])Guncelleme" } }
+          Invoke-WebRequest https://raw.githubusercontent.com/onselozden/onselozden.github.io/d82c1b8/indir/vnc-sel/VNC-SEL.zip -OutFile e.zip; Expand-Archive e.zip e; "== ESKI 2.8"; ./D.exe (Resolve-Path e\VNC-SEL-Viewer.exe).Path VncSel.Guncelleme; ./D.exe (Resolve-Path e\VNC-SEL-Server.exe).Path VncSel.Guncelleme
           exit 0
