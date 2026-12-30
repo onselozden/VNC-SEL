@@ -35,14 +35,15 @@ namespace VncSel
                     Kayit.Koy("", "Acik", nk == "" ? null : Kripto.Acik(Ozel.AnahtarUs(nk))); Mesaj.Bilgi(nk == "" ? "Program artık keysiz." : "Key değişti. Viewer'da da aynı keyi yaz."); return 0;
                 }
                 if (kurulu && Kurulum.ServisVar) { Application.Run(new DurumForm()); return 0; } // şifre ve yönetici onayı gerekmez
+                if (!kurulu && e != "--kur" && e != "--guncelle") { Application.Run(new KurForm()); return 0; }
                 if (!Yonetici) return Yukselt(e, kurulu);
                 if (!kurulu && Ozel.KOku(Path.GetDirectoryName(Ben)) == null && Kayit.Al("", "Acik") == null && !Mesaj.Sor("k.txt boş ya da programın yanında değil. Program keysiz kurulacak, emin misiniz?\n\nKeysiz kurulursa aynı ağda VNC-SEL Viewer'ı olan herkes bu bilgisayara bağlanabilir.\n\nKendi keyini kullanmak için Hayır'a bas. Zip'i bir klasöre çıkar, k.txt'nin içine keyini yaz ve oradan kur.")) return 1;
-                Kurulum.Kur(); return 0; // sessiz kurulum / güncelleme
+                Kurulum.Kur(); if (e == "--guncelle") Mesaj.Bilgi("VNC-SEL Server " + Surum.No + " sürümüne güncellendi."); return 0; // --kur: penceresiz kurulum
             }
             catch (Exception x) { Gunluk.Yaz("HATA " + x); Mesaj.Hata("İşlem tamamlanamadı:\n" + x.Message); return 2; }
         }
 
-        static int Yukselt(string arg, bool kurulu)
+        public static int Yukselt(string arg, bool kurulu)
         {
             var yol = Ben; string gecici = null;
             if (!kurulu)
@@ -82,7 +83,31 @@ namespace VncSel
     class DurumForm : TemelForm
     {
         readonly System.Windows.Forms.Timer z = new System.Windows.Forms.Timer { Interval = 1500 }; Label durum, bagli, ip;
-        public DurumForm() : base("VNC-SEL Server", 440, 330, true) { MinimizeBox = true; Kur(); z.Tick += (s, e) => Yenile(); z.Start(); }
+        public DurumForm() : base("VNC-SEL Server", 440, 330, true)
+        {
+            MinimizeBox = true; Kur(); z.Tick += (s, e) => Yenile(); z.Start();
+#if !NET35
+            Shown += (s, e) => Ara(false);
+#endif
+        }
+#if !NET35
+        Label gYazi; YuvarlakButon gDugme;
+        void Arayuzde(Action a) { try { BeginInvoke(a); } catch (InvalidOperationException) { } }
+        void Ara(bool elle)
+        {
+            if (Guncelleme.Suruyor) return; new Thread(() => { try { bool v = Guncelleme.Bak(); Arayuzde(() => { if (v) { if (gYazi == null) Kur(); } else if (elle) Mesaj.Bilgi("En güncel sürümü kullanıyorsun: " + Surum.No); }); } catch (Exception x) { if (elle) Arayuzde(() => Mesaj.Hata("Güncelleme bakılamadı:\n" + x.Message)); } }) { IsBackground = true }.Start();
+        }
+        void Cubuk()
+        {
+            if (Guncelleme.Yeni == null) return; var t = Tema.Simdi; ClientSize = new Size(Ui.O(440), Ui.O(392)); var k = new KartPanel(20, 326, 400, 50); gYazi = Ui.Yazi(Guncelleme.Suruyor ? "İndiriliyor..." : "Yeni sürüm var: " + Guncelleme.Yeni, 10, true, t.Yazi, 16, 8, 250, 34); k.Controls.Add(gYazi);
+            gDugme = Ui.Buton("Güncelle", 282, 8, 108, 34); gDugme.Enabled = !Guncelleme.Suruyor; gDugme.Click += (s, e) => Guncelle(); k.Controls.Add(gDugme); Controls.Add(k);
+        }
+        void Guncelle()
+        {
+            if (!string.IsNullOrEmpty(Kayit.Al(@"\Durum", "Bagli") as string) && !Mesaj.Sor("Bağlı olan var, bağlantı kısa süre kesilir. Güncellensin mi?")) return; gDugme.Enabled = false; gYazi.Text = "İndiriliyor...";
+            Guncelleme.Uygula(s => Arayuzde(() => gYazi.Text = s), h => Arayuzde(() => { gDugme.Enabled = true; gYazi.Text = "Yeni sürüm var: " + Guncelleme.Yeni; if (h != null) Mesaj.Hata("Güncellenemedi, biraz sonra yeniden dene:\n" + h); }));
+        }
+#endif
         static bool Calisiyor { get { try { using (var s = new ServiceController(VncServis.Ad)) return s.Status == ServiceControllerStatus.Running; } catch { return false; } } }
         void Yenile()
         {
@@ -98,7 +123,13 @@ namespace VncSel
             var q = new KartPanel(226, 108, 194, 150); q.Controls.Add(Ui.Yazi("Bağlı olanlar", 9.5f, false, t.Soluk, 16, 12, 162, 22)); bagli = Ui.Yazi("", 11.5f, true, t.Yazi, 16, 38, 170, 102, u); q.Controls.Add(bagli); Controls.Add(q);
             var son = Ui.Buton("Kaldır", 20, 274, 104, 38, false); Controls.Add(son); var key = Ui.Buton("Key'i değiştir", 134, 274, 156, 38, false); Controls.Add(key); key.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName, "--key") { UseShellExecute = true, Verb = "runas" }); } catch (System.ComponentModel.Win32Exception) { } }; var kap = Ui.Buton("Kapat", 300, 274, 120, 38); Controls.Add(kap); kap.Click += (s, e) => Close(); Yenile();
             son.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName, "--kaldir") { UseShellExecute = true, Verb = "runas" }); } catch (System.ComponentModel.Win32Exception) { } }; // Windows yönetici onayı ister
-            var m = UstMenu.Yap(this, "VNC-SEL Server", Kur); Controls.Add(m); MainMenuStrip = m; ResumeLayout();
+            
+#if NET35
+            var m = UstMenu.Yap(this, "VNC-SEL Server", Kur);
+#else
+            Cubuk(); var m = UstMenu.Yap(this, "VNC-SEL Server", Kur, new ToolStripMenuItem("Güncelleme ara", null, (s, e) => Ara(true)));
+#endif
+            Controls.Add(m); MainMenuStrip = m; ResumeLayout();
         }
     }
 }

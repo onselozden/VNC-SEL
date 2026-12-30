@@ -6,14 +6,14 @@ os.makedirs('ozel/gizli',exist_ok=True); p=int(re.search(r'Parse\("0(f[0-9a-f]+)
 b=bytearray(os.urandom(40)); b[0]&=0xFE; b[39]|=0x80; open('ozel/gizli/ozel.bin','wb').write(b); open('ozel/gizli/acik.bin','wb').write(pow(2,int.from_bytes(b,'little'),p).to_bytes(256,'big'))
 PY
 REF=${REF:-../reference-assemblies/v4.5}  # gerçek .NET Framework 4.5 (github.com/mono/reference-assemblies)
-R=-r:System.Numerics,System.Drawing,System.Windows.Forms,System.ServiceProcess,System.Security,Microsoft.CSharp,System.Core
+R=-r:System.Numerics,System.Drawing,System.Windows.Forms,System.ServiceProcess,System.Security,Microsoft.CSharp,System.Core,System.IO.Compression
 export LC_ALL=C.UTF-8; derle() { n=$1; ek="$2"; d=$(echo $n|tr A-Z a-z)
 cat > /tmp/$n.rc <<X
 1 ICON "assets/$n/logo.ico"
 1 24 "assets/$n.manifest"
 1 VERSIONINFO
-FILEVERSION 2,6,0,0
-PRODUCTVERSION 2,6,0,0
+FILEVERSION 2,8,0,0
+PRODUCTVERSION 2,8,0,0
 BEGIN
 BLOCK "StringFileInfo"
 BEGIN
@@ -21,7 +21,7 @@ BLOCK "041F04E6"
 BEGIN
 VALUE "CompanyName", "Onsel Ozden"
 VALUE "FileDescription", "VNC-SEL $n"
-VALUE "FileVersion", "2.6"
+VALUE "FileVersion", "2.8"
 VALUE "ProductName", "VNC-SEL"
 VALUE "OriginalFilename", "VNC-SEL-$n.exe"
 END

@@ -133,7 +133,7 @@ namespace VncSel
         public AnaForm() : base("VNC-SEL Viewer", 560, 600, false)
         {
             MinimumSize = new Size(Ui.O(460), Ui.O(400)); lock (Liste.L) Liste.Yukle(); Kur(); Liste.Degisti = () => Doldur();
-            Tek = this; Pano.Baslat(this); Shown += (s, e) => { kesif = new Kesif((ip, p) => { try { BeginInvoke((Action)(() => { lock (Liste.L) Liste.Goruldu(ip, p[1], p[2], int.Parse(p[3]), p.Length > 5 ? p[5] : "", p.Length > 6 ? p[6] : ""); })); } catch (InvalidOperationException) { } }); z.Start(); }; int tik = 0; z.Tick += (s, e) => { Doldur(); if (++tik % 150 == 0) lock (Liste.L) Liste.Yaz(); };
+            Tek = this; Pano.Baslat(this); Shown += (s, e) => { kesif = new Kesif((ip, p) => { try { BeginInvoke((Action)(() => { lock (Liste.L) Liste.Goruldu(ip, p[1], p[2], int.Parse(p[3]), p.Length > 5 ? p[5] : "", p.Length > 6 ? p[6] : ""); })); } catch (InvalidOperationException) { } }); z.Start(); if (Wv.Windows) Guncelleme.Baslat(this, () => { int n = 0; foreach (var f in Cast()) if (f is Oturum) n++; return n; }, () => { gizli = true; Close(); }); }; int tik = 0; z.Tick += (s, e) => { Doldur(); if (++tik % 150 == 0) lock (Liste.L) Liste.Yaz(); };
         }
         void Kur()
         {
@@ -148,7 +148,7 @@ namespace VncSel
             var ay = new ToolStripMenuItem("Ayarlar");
             ay.DropDownItems.Add("Diğer ağlar", null, (s, e) => { var p = Sor("Diğer ağlar", "Aranacak başka ağlar (örnek: 172.20.20.0/24)", Ayarlar.EkAglar, false); if (p == null) return; foreach (var x in p.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)) { uint q, w; if (!Kesif.AgCoz(x, out q, out w)) { Mesaj.Hata("Bu ağ anlaşılamadı: " + x); return; } } Ayarlar.EkAglar = p; if (kesif != null) kesif.Simdi = true; });
             var kl = new ToolStripMenuItem("Kapalı PC listede kalsın"); foreach (var sa in new[] { 12, 24 }) { int v = sa; kl.DropDownItems.Add(new ToolStripMenuItem(v + " saat", null, (s, e) => { Ayarlar.KalmaSaati = v; Ayar.Yaz("Kalma", v.ToString()); foreach (ToolStripMenuItem x in kl.DropDownItems) x.Checked = x.Text == v + " saat"; Doldur(); }) { Checked = Ayarlar.KalmaSaati == v }); } ay.DropDownItems.Add(kl);
-            var u = UstMenu.Yap(this, "VNC-SEL Viewer", Kur, ay, new ToolStripMenuItem("Key'i değiştir", null, (s, e) => { var nk = Ozel.KSor(this, "Yeni key (en az 12 karakter). Server'dakiyle aynı olmalı.", "Key boş. Yalnızca keysiz kurulan Server'lara bağlanılacak. Emin misiniz?"); if (nk == null) return; OzelSifre.Kaydet(nk); Mesaj.Bilgi(nk == "" ? "Key kaldırıldı." : "Key kaydedildi."); })); Controls.Add(u); MainMenuStrip = u; ResumeLayout(); sonImza = ""; Doldur();
+            var u = UstMenu.Yap(this, "VNC-SEL Viewer", Kur, ay, new ToolStripMenuItem("Key'i değiştir", null, (s, e) => { var nk = Ozel.KSor(this, "Yeni key (en az 12 karakter). Server'dakiyle aynı olmalı.", "Key boş. Yalnızca keysiz kurulan Server'lara bağlanılacak. Emin misiniz?"); if (nk == null) return; OzelSifre.Kaydet(nk); Mesaj.Bilgi(nk == "" ? "Key kaldırıldı." : "Key kaydedildi."); }), new ToolStripMenuItem("Güncelleme ara", null, (s, e) => Guncelleme.ElleBak())); Controls.Add(u); MainMenuStrip = u; ResumeLayout(); sonImza = ""; Doldur(); Guncelleme.Cubuk(liste);
         }
         string Sor(string bas, string acik, string v, bool parola) { using (var f = new ParolaForm(bas, acik, false)) { f.K.Ic.UseSystemPasswordChar = parola; f.K.Text = v; return f.ShowDialog(this) == DialogResult.OK ? f.K.Text : null; } }
         void Doldur()
@@ -179,7 +179,8 @@ namespace VncSel
 
     static class Program
     {
-        const string Exe = "VNC-SEL-Viewer.exe"; const string KaldirK = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\VNC-SEL-Viewer"; static string Klasor { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "VNC-SEL Viewer"); } }
+        public static void KurmadanOnce(string klasor) { var kt = Ozel.KOku(klasor); if (kt != null) OzelSifre.Kaydet(kt); } // yandaki k.txt; yoksa kayıtlı key kalır
+        public static void KurduktanSonra() { EskiSil(); }
         // İlk denemede eski adla kurulan sürümü temizler, listeyi taşır
         static void EskiSil()
         {
@@ -188,7 +189,7 @@ namespace VncSel
                 foreach (var k in new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.Programs }) File.Delete(Path.Combine(Environment.GetFolderPath(k), "Dosbil VNC Viewer.lnk"));
                 Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\DosbilVNCViewer", false);
                 var u = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData); string e = Path.Combine(u, "Dosbil VNC", "liste.txt"), y = Path.Combine(u, "VNC-SEL", "liste.txt"); if (File.Exists(e) && !File.Exists(y)) { Directory.CreateDirectory(Path.GetDirectoryName(y)); File.Move(e, y); }
-                File.Delete(Path.Combine(Path.GetDirectoryName(Klasor), "Dosbil VNC Viewer", "DosbilVNC-Viewer.exe")); Directory.Delete(Path.Combine(Path.GetDirectoryName(Klasor), "Dosbil VNC Viewer"));
+                File.Delete(Path.Combine(Path.GetDirectoryName(Kurulum.Klasor), "Dosbil VNC Viewer", "DosbilVNC-Viewer.exe")); Directory.Delete(Path.Combine(Path.GetDirectoryName(Kurulum.Klasor), "Dosbil VNC Viewer"));
             }
             catch { }
         }
@@ -200,27 +201,11 @@ namespace VncSel
             try { Calis(a); } catch (Exception e) { HataYaz(e); MessageBox.Show("VNC-SEL Viewer açılamadı:\n" + e.Message + "\n\nAyrıntı: " + HataYol, "VNC-SEL", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
         static string HataYol { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VNC-SEL", "hata.txt"); } }
-        static void HataYaz(object e) { try { Directory.CreateDirectory(Path.GetDirectoryName(HataYol)); var f = new FileInfo(HataYol); if (f.Exists && f.Length > 300000) f.Delete(); File.AppendAllText(HataYol, DateTime.Now + " " + Surum.No + "\r\n" + e + "\r\n\r\n"); } catch { } if (!Wv.Windows) Console.WriteLine(e); }
+        public static void HataYaz(object e) { try { Directory.CreateDirectory(Path.GetDirectoryName(HataYol)); var f = new FileInfo(HataYol); if (f.Exists && f.Length > 300000) f.Delete(); File.AppendAllText(HataYol, DateTime.Now + " " + Surum.No + "\r\n" + e + "\r\n\r\n"); } catch { } if (!Wv.Windows) Console.WriteLine(e); }
         static void Calis(string[] a)
         {
             Ui.Baslat(); Application.ThreadException += (s, e) => HataYaz(e.Exception);
-            if (Wv.Windows)
-            {
-                var ben = Process.GetCurrentProcess().MainModule.FileName; var hedef = Path.Combine(Klasor, Exe); var lnk = new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "VNC-SEL Viewer.lnk"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "VNC-SEL Viewer.lnk") };
-                if (a.Length > 0 && a[0] == "--kaldir") { if (!Mesaj.Sor("VNC-SEL Viewer kaldırılsın mı?")) return; foreach (var l in lnk) try { File.Delete(l); } catch { } try { Registry.CurrentUser.DeleteSubKeyTree(KaldirK, false); } catch { } try { File.Move(ben, Path.Combine(Path.GetTempPath(), "VNC-SEL-" + DateTime.Now.Ticks + ".tmp")); Directory.Delete(Klasor, true); } catch { } Mesaj.Bilgi("Kaldırıldı."); return; }
-                if (!string.Equals(ben, hedef, StringComparison.OrdinalIgnoreCase))
-                {   // sessiz kurulum: kopyala, kısayol koy, kurulu olanı aç
-                    try { var kt = Ozel.KOku(Path.GetDirectoryName(ben)); if (kt != null) OzelSifre.Kaydet(kt); } catch (IOException x) { Mesaj.Hata(x.Message); return; }
-                    try
-                    {
-                        Directory.CreateDirectory(Klasor); foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Exe))) try { if (string.Equals(p.MainModule.FileName, hedef, StringComparison.OrdinalIgnoreCase)) { p.CloseMainWindow(); if (!p.WaitForExit(3000)) p.Kill(); p.WaitForExit(2000); } } catch { }
-                        File.Copy(ben, hedef, true); foreach (var l in lnk) Kisayol.Yap(l, hedef); EskiSil();
-                        using (var k = Registry.CurrentUser.CreateSubKey(KaldirK)) { k.SetValue("DisplayName", "VNC-SEL Viewer"); k.SetValue("DisplayVersion", Surum.No); k.SetValue("Publisher", "Önsel Özden"); k.SetValue("DisplayIcon", hedef); k.SetValue("UninstallString", "\"" + hedef + "\" --kaldir"); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1); }
-                        Process.Start(new ProcessStartInfo(hedef) { UseShellExecute = false }); return;
-                    }
-                    catch { } // kurulamazsa olduğu yerden çalış
-                }
-            }
+            if (Wv.Windows && Kurulum.Basla(a)) return;
             if (!Wv.Windows) { Application.Run(new AnaForm()); return; }
             bool ilk; using (new Mutex(true, @"Local\VNC-SEL_Viewer", out ilk)) using (var ac = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\VNC-SEL_Viewer_Ac"))
             {   // zaten çalışıyorsa (gizli olsa da) onun ana penceresini öne getir

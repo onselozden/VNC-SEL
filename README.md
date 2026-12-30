@@ -7,7 +7,7 @@ Aynı ağdaki Windows bilgisayarları uzaktan yönetmek için iki parçalı prog
 **İndir:** https://onselozden.github.io
 
 ## Server
-- Soru sormadan kurulur (yalnızca UAC onayı), Windows servisi olarak açılışta başlar
+- Kur düğmesiyle kurulur (yalnızca UAC onayı; penceresiz kurulum: `--kur`), Windows servisi olarak açılışta başlar
 - Parola yoktur, bağlantıyı **key** açar (aşağıda)
 - Kilit ekranında, UAC penceresinde ve oturum açılmadan da çalışacak şekilde yazıldı
 - Yalnızca iç ağdan bağlantı kabul eder, art arda yanlış keyde o bilgisayarı bir süre engeller
@@ -26,7 +26,7 @@ Aynı ağdaki Windows bilgisayarları uzaktan yönetmek için iki parçalı prog
 - Çerçevesiz kontrol penceresi; ince siyah kenardan oran bozulmadan boyutlandırılır
 - Sağdaki kutular: Ctrl+Alt+Del, Oran (Sığdır, %100, %75, %50, tam ekran), Kalite (Hızlı, Otomatik, Kayıpsız), Taşı, Küçült, Kapat
 - İki yönde dosya, klasör ve metin kopyala-yapıştır; sürükle-bırak ile karşının masaüstüne gönderme
-- Aynı anda birden çok bağlantı; her biri görev çubuğunda ayrı durur, ana pencere kapansa da sürer
+- Aynı anda birden çok bağlantı; hepsi görev çubuğunda tek simge altında toplanır, ana pencere kapansa da sürer
 - Bağlantı koparsa kendisi yeniden bağlanır
 
 ## Android Viewer
@@ -45,6 +45,7 @@ Aynı ağdaki Windows bilgisayarları uzaktan yönetmek için iki parçalı prog
 - Windows 10 / 11, ek kurulum gerekmez (.NET Framework 4.5+)
 
 ## Sürümler
+- **2.8** Server ve Viewer: Kur / Güncelle / Kaldır penceresi, yeni sürümü kendisi bulur ve tek düğmeyle günceller (Windows 7 Server elle güncellenir). Viewer: bağlantılar görev çubuğunda tek simge altında toplanır, logodaki imleç turuncu. Android 2.6'da kaldı
 - **2.6** Standart parola kaldırıldı; Android Viewer key düzenine geçti
 - **2.5** Karşıdan buraya kopyalama ve sürükleme
 - **2.4** k.txt keyi, Key'i değiştir, yeniden çizilen düğmeler
