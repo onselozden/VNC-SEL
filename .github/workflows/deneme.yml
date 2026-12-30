@@ -1,0 +1,18 @@
+name: Gecici deneme
+on:
+  push:
+    branches: [gecici-deneme]
+permissions:
+  contents: read
+jobs:
+  dene:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest https://onselozden.github.io/indir/vnc-sel/VNC-SEL.zip -OutFile v.zip; Expand-Archive v.zip v
+          Invoke-WebRequest https://onselozden.github.io/indir/rdp-sel/RDP-SEL.zip -OutFile r.zip; Expand-Archive r.zip r
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /out:D.exe deneme.cs
+          ./D.exe v\VNC-SEL-Viewer.exe VncSel; ./D.exe v\VNC-SEL-Server.exe VncSel; ./D.exe r\RDP-SEL.exe RdpSel
+          exit 0
