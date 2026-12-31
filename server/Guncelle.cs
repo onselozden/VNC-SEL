@@ -18,18 +18,19 @@ namespace VncSel
         public static Version Dosya(string f) { try { if (!File.Exists(f)) return null; var v = FileVersionInfo.GetVersionInfo(f); return v.FileMajorPart + v.FileMinorPart > 0 ? new Version(v.FileMajorPart, v.FileMinorPart) : null; } catch (Exception) { return null; } }
     }
 
-    // Exe kurulu olmadığı yerden açılınca çıkan pencere. Yönetici onayı düğmeye basınca istenir
+    // Aynı ya da daha yeni sürüm zaten kuruluyken dışarıdaki exe açılınca çıkan pencere
     class KurForm : TemelForm
     {
         readonly Label durum;
+        public static bool Gerek { get { var k = SurumBak.Dosya(Kurulum.Hedef); return k != null && Kurulum.ServisVar && k.CompareTo(SurumBak.Coz(Surum.No)) >= 0; } }
         public KurForm() : base("VNC-SEL Server", 420, 268, true)
         {
-            var t = Tema.Simdi; MinimizeBox = true; var ben = SurumBak.Coz(Surum.No); var k = SurumBak.Dosya(Kurulum.Hedef); bool var_ = File.Exists(Kurulum.Hedef) && Kurulum.ServisVar; int f = !var_ || k == null ? 1 : ben.CompareTo(k); var o = ContentAlignment.MiddleCenter;
+            var t = Tema.Simdi; MinimizeBox = true; var ben = SurumBak.Coz(Surum.No); var k = SurumBak.Dosya(Kurulum.Hedef); int f = k == null ? 0 : ben.CompareTo(k); var o = ContentAlignment.MiddleCenter;
             Controls.Add(new PictureBox { Image = Logo.Al(), SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(Ui.O(72), Ui.O(72)), Location = new Point(Ui.O(174), Ui.O(18)) }); Controls.Add(Ui.Yazi("VNC-SEL Server", 14, true, t.Yazi, 0, 96, 420, 30, o));
-            durum = Ui.Yazi(!var_ ? "Sürüm " + Surum.No + ", bu bilgisayarda kurulu değil" : f > 0 ? "Kurulu: " + (k == null ? "eski sürüm" : k.ToString()) + "    Yeni: " + Surum.No : f == 0 ? "Sürüm " + Surum.No + " kurulu" : "Kurulu sürüm daha yeni: " + k + "    Bu dosya: " + Surum.No, 10, false, t.Soluk, 10, 126, 400, 24, o); Controls.Add(durum);
-            if (var_ && f != 0 && !string.IsNullOrEmpty(Kayit.Al(@"\Durum", "Bagli") as string)) Controls.Add(Ui.Yazi("Bağlı olan var. Kurulurken bağlantı kısa süre kesilir.", 9, false, t.Hata, 10, 150, 400, 22, o));
-            var ana = Ui.Buton(!var_ ? "Kur" : f > 0 ? "Güncelle" : "Aç", 110, 176, 200, 40); if (var_ && f <= 0) ana.Click += (s, e) => Ac(""); else ana.Click += (s, e) => Kur(); Controls.Add(ana); AcceptButton = ana;
-            if (!var_) return; var iki = Ui.Buton(f > 0 ? "Aç" : f == 0 ? "Yeniden kur" : "Bu sürümü kur", 110, 224, 116, 30, false); if (f > 0) iki.Click += (s, e) => Ac(""); else iki.Click += (s, e) => Kur(); Controls.Add(iki);
+            durum = Ui.Yazi(f == 0 ? "Sürüm " + Surum.No + " kurulu" : "Kurulu sürüm daha yeni: " + k + "    Bu dosya: " + Surum.No, 10, false, t.Soluk, 10, 126, 400, 24, o); Controls.Add(durum);
+            if (f != 0 && !string.IsNullOrEmpty(Kayit.Al(@"\Durum", "Bagli") as string)) Controls.Add(Ui.Yazi("Bağlı olan var. Kurulurken bağlantı kısa süre kesilir.", 9, false, t.Hata, 10, 150, 400, 22, o));
+            var ana = Ui.Buton("Aç", 110, 176, 200, 40); ana.Click += (s, e) => Ac(""); Controls.Add(ana); AcceptButton = ana;
+            var iki = Ui.Buton(f == 0 ? "Yeniden kur" : "Bu sürümü kur", 110, 224, 116, 30, false); iki.Click += (s, e) => Kur(); Controls.Add(iki);
             var kal = Ui.Buton("Kaldır", 234, 224, 76, 30, false); kal.Click += (s, e) => Ac("--kaldir"); Controls.Add(kal);
         }
         void Ac(string arg) { try { Process.Start(new ProcessStartInfo(Kurulum.Hedef, arg) { UseShellExecute = true }); Close(); } catch (Exception e) { Mesaj.Hata(e.Message); } }

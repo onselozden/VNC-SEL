@@ -7,7 +7,7 @@ Aynı ağdaki Windows bilgisayarları uzaktan yönetmek için iki parçalı prog
 **İndir:** https://onselozden.github.io
 
 ## Server
-- Kur düğmesiyle kurulur (yalnızca UAC onayı; penceresiz kurulum: `--kur`), Windows servisi olarak açılışta başlar
+- Çift tıklayınca sormadan kurulur ya da güncellenir (yalnızca UAC onayı), Windows servisi olarak açılışta başlar
 - Parola yoktur, bağlantıyı **key** açar (aşağıda)
 - Kilit ekranında, UAC penceresinde ve oturum açılmadan da çalışacak şekilde yazıldı
 - Yalnızca iç ağdan bağlantı kabul eder, art arda yanlış keyde o bilgisayarı bir süre engeller
@@ -45,6 +45,7 @@ Aynı ağdaki Windows bilgisayarları uzaktan yönetmek için iki parçalı prog
 - Windows 10 / 11, ek kurulum gerekmez (.NET Framework 4.5+)
 
 ## Sürümler
+- **3.1** Kur penceresi kalktı: Server ve Viewer çift tıklayınca doğrudan kurulur
 - **3.0** Sesle yazma programı (F8 gibi kısayolu olan) bağlantı penceresi açıkken de çalışır: tuş karşıya gitmez, yazı karşıda imlecin olduğu yere yapışır. Server değişmedi
 - **2.9** Güncelleme bağlantısı yeniden dener, sorun olursa nedenini yazar
 - **2.8** Server ve Viewer: Kur / Güncelle / Kaldır penceresi, yeni sürümü kendisi bulur ve tek düğmeyle günceller (Windows 7 Server elle güncellenir). Viewer: bağlantılar görev çubuğunda tek simge altında toplanır, logodaki imleç turuncu. Android 2.6'da kaldı

@@ -62,6 +62,12 @@ namespace VncSel
                 try { Kur(); Ac(); } catch (Exception e) { Program.HataYaz(e); Mesaj.Hata("Güncellenemedi:\n" + e.Message); if (File.Exists(Hedef)) try { Ac(); } catch (Exception) { } }
                 return true;
             }
+            // kurulu değilse ya da eskiyse sormadan kurar ve açar; Viewer açıkken bağlantılar kopacağı için pencere çıkar
+            var k = DosyaSurumu(Hedef); if (!File.Exists(Hedef) || ((k == null || k.CompareTo(Coz(Surum.No)) < 0) && !Acik))
+            {
+                try { Kur(); Ac(); } catch (Exception e) { Program.HataYaz(e); Mesaj.Hata("Kurulamadı:\n" + e.Message); }
+                return true;
+            }
             Application.Run(new KurForm()); return true;
         }
     }

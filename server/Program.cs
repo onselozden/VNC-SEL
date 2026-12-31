@@ -35,9 +35,9 @@ namespace VncSel
                     Kayit.Koy("", "Acik", nk == "" ? null : Kripto.Acik(Ozel.AnahtarUs(nk))); Mesaj.Bilgi(nk == "" ? "Program artık keysiz." : "Key değişti. Viewer'da da aynı keyi yaz."); return 0;
                 }
                 if (kurulu && Kurulum.ServisVar) { Application.Run(new DurumForm()); return 0; } // şifre ve yönetici onayı gerekmez
-                if (!kurulu && e != "--kur" && e != "--guncelle") { Application.Run(new KurForm()); return 0; }
+                if (!kurulu && e != "--kur" && e != "--guncelle") { if (KurForm.Gerek) { Application.Run(new KurForm()); return 0; } e = "--kur"; } // kurulu değilse ya da eskiyse çift tıklayınca sormadan kurar
                 if (!Yonetici) return Yukselt(e, kurulu);
-                if (!kurulu && Ozel.KOku(Path.GetDirectoryName(Ben)) == null && Kayit.Al("", "Acik") == null && !Mesaj.Sor("k.txt boş ya da programın yanında değil. Program keysiz kurulacak, emin misiniz?\n\nKeysiz kurulursa aynı ağda VNC-SEL Viewer'ı olan herkes bu bilgisayara bağlanabilir.\n\nKendi keyini kullanmak için Hayır'a bas. Zip'i bir klasöre çıkar, k.txt'nin içine keyini yaz ve oradan kur.")) return 1;
+                if (!kurulu && Ozel.KOku(Path.GetDirectoryName(Ben)) == null && Kayit.Al("", "Acik") == null && !Kurulum.ServisVar && !Mesaj.Sor("k.txt boş ya da programın yanında değil. Program keysiz kurulacak, emin misiniz?\n\nKeysiz kurulursa aynı ağda VNC-SEL Viewer'ı olan herkes bu bilgisayara bağlanabilir.\n\nKendi keyini kullanmak için Hayır'a bas. Zip'i bir klasöre çıkar, k.txt'nin içine keyini yaz ve oradan kur.")) return 1;
                 Kurulum.Kur(); if (e == "--guncelle") Mesaj.Bilgi("VNC-SEL Server " + Surum.No + " sürümüne güncellendi."); return 0; // --kur: penceresiz kurulum
             }
             catch (Exception x) { Gunluk.Yaz("HATA " + x); Mesaj.Hata("İşlem tamamlanamadı:\n" + x.Message); return 2; }
