@@ -1,0 +1,25 @@
+name: deneme-3.2
+on:
+  push:
+    branches: [deneme-3.2]
+permissions:
+  contents: read
+jobs:
+  dene:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $masa=[Environment]::GetFolderPath('Desktop'); $lnk="$masa\VNC-SEL Viewer.lnk"; $kurulu="$env:LOCALAPPDATA\Programs\VNC-SEL Viewer\VNC-SEL-Viewer.exe"
+          function Kos($exe,$arg) { if ($arg) { Start-Process $exe $arg } else { Start-Process $exe }; Start-Sleep 20; $script:acik=@(Get-Process VNC-SEL-Viewer -EA SilentlyContinue | % { $_.Path + ' | ' + $_.MainWindowTitle }); Get-Process VNC-SEL* -EA SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
+          function Bak($b,$sur) { $v=(Get-Item $kurulu).VersionInfo.FileVersion; $l=Test-Path $lnk; Write-Host "SONUC $b | surum=$v | kisayol=$l | acik=$acik"; if (-not $l -or $v -ne $sur) { throw "$b basarisiz" }; $h=(New-Object -ComObject WScript.Shell).CreateShortcut($lnk).TargetPath; if ($h -ne $kurulu) { throw "hedef yanlis: $h" } }
+          Invoke-WebRequest https://raw.githubusercontent.com/onselozden/onselozden.github.io/main/indir/vnc-sel/VNC-SEL.zip -OutFile y.zip; Expand-Archive y.zip yayin
+          $y=Resolve-Path deneme\VNC-SEL-Viewer.exe
+          Kos (Resolve-Path yayin\VNC-SEL-Viewer.exe); Bak "3.1 ilk kurulum" "3.1"
+          Remove-Item $lnk; Kos $y; Bak "3.1 uzerine 3.2 cift tik, kisayol silinmis" "3.2"
+          Remove-Item $lnk; Kos $y "--guncelle"; Bak "--guncelle, kisayol silinmis" "3.2"
+          Remove-Item -Recurse "$env:LOCALAPPDATA\Programs\VNC-SEL Viewer",$lnk; Kos $y; Bak "sifirdan 3.2" "3.2"
+          foreach ($s in 'Server') { $p=Start-Process (Resolve-Path "deneme\VNC-SEL-$s.exe") '--kur' -PassThru; if (-not $p.WaitForExit(60000)) { throw "server kurulumu bitmedi" }; Write-Host "SONUC Server --kur cikis=$($p.ExitCode)"; $sv=Get-CimInstance Win32_Service | ? PathName -like '*VNC-SEL*'; Write-Host "SONUC servis $($sv.Name) $($sv.State) $($sv.PathName)"; if ($sv.State -ne 'Running') { throw "servis calismiyor" } }
+          Get-ChildItem deneme\*.exe | % { Write-Host "SONUC $($_.Name) $($_.VersionInfo.FileVersion)" }
