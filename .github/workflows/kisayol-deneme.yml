@@ -1,0 +1,31 @@
+name: kisayol-deneme
+on:
+  push:
+    branches: [deneme-kisayol]
+permissions:
+  contents: read
+jobs:
+  dene:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $masa=[Environment]::GetFolderPath('Desktop'); $prog=[Environment]::GetFolderPath('Programs')
+          function Durum($baslik) {
+            Write-Host "=== $baslik"
+            Write-Host "Masaustu: $((Get-ChildItem $masa -Filter 'VNC*.lnk' -EA SilentlyContinue).Name)"
+            Write-Host "Baslat: $((Get-ChildItem $prog -Filter 'VNC*.lnk' -EA SilentlyContinue).Name)"
+            Write-Host "Kurulu: $((Get-ChildItem "$env:LOCALAPPDATA\Programs\VNC-SEL Viewer" -EA SilentlyContinue).Name)"
+            if (Test-Path "$env:APPDATA\VNC-SEL\hata.txt") { Get-Content "$env:APPDATA\VNC-SEL\hata.txt" }
+          }
+          function Kos($exe) { Start-Process $exe; Start-Sleep 20; Get-Process VNC-SEL* -EA SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
+          Invoke-WebRequest https://raw.githubusercontent.com/onselozden/onselozden.github.io/main/indir/vnc-sel/VNC-SEL.zip -OutFile y.zip
+          Expand-Archive y.zip yayin
+          Kos (Resolve-Path yayin\VNC-SEL-Viewer.exe); Durum "yayindaki 3.1, ilk calistirma"
+          if (Test-Path deneme\VNC-SEL-Viewer.exe) {
+            Remove-Item "$masa\VNC*.lnk","$prog\VNC*.lnk" -EA SilentlyContinue
+            Kos (Resolve-Path deneme\VNC-SEL-Viewer.exe); Durum "yeni surum, 3.1 kuruluyken (simgeler silinmis)"
+            if (-not (Test-Path "$masa\VNC-SEL Viewer.lnk")) { throw "masaustu kisayolu yok" }
+          }
