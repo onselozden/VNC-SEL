@@ -38,9 +38,9 @@ namespace VncSel
         // Kopyalar, kısayolları ve Program Ekle/Kaldır kaydını yazar. Ayarlara ve listeye dokunmaz.
         public static void Kur()
         {
-            var ben = Ben; Program.KurmadanOnce(Path.GetDirectoryName(ben)); Kapat(); Directory.CreateDirectory(Klasor); bool ilk = !File.Exists(Hedef);
+            var ben = Ben; Program.KurmadanOnce(Path.GetDirectoryName(ben)); Kapat(); Directory.CreateDirectory(Klasor);
             for (int i = 0; ; i++) try { File.Copy(ben, Hedef, true); break; } catch (Exception e) { if (i >= 20 || !(e is IOException || e is UnauthorizedAccessException)) throw; Thread.Sleep(250); } // kapanan program dosyayı biraz geç bırakabilir
-            var l = Kisayollar; for (int i = 0; i < l.Length; i++) if (ilk || i > 0 || File.Exists(l[i])) Kisayol.Yap(l[i], Hedef); // masaüstünden silinen kısayol güncellemede geri gelmez
+            foreach (var l in Kisayollar) Kisayol.Yap(l, Hedef); // masaüstü kısayolu her kurulumda ve güncellemede yeniden oluşturulur
             using (var k = Registry.CurrentUser.CreateSubKey(KaldirK)) { k.SetValue("DisplayName", Ad); k.SetValue("DisplayVersion", Surum.No); k.SetValue("Publisher", "Önsel Özden"); k.SetValue("DisplayIcon", Hedef); k.SetValue("UninstallString", "\"" + Hedef + "\" --kaldir"); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1); }
             Program.KurduktanSonra();
         }

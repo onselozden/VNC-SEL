@@ -45,6 +45,7 @@ Aynı ağdaki Windows bilgisayarları uzaktan yönetmek için iki parçalı prog
 - Windows 10 / 11, ek kurulum gerekmez (.NET Framework 4.5+)
 
 ## Sürümler
+- **3.2** Viewer masaüstü kısayolunu her kurulumda ve güncellemede oluşturur. Server değişmedi
 - **3.1** Kur penceresi kalktı: Server ve Viewer çift tıklayınca doğrudan kurulur
 - **3.0** Sesle yazma programı (F8 gibi kısayolu olan) bağlantı penceresi açıkken de çalışır: tuş karşıya gitmez, yazı karşıda imlecin olduğu yere yapışır. Server değişmedi
 - **2.9** Güncelleme bağlantısı yeniden dener, sorun olursa nedenini yazar
